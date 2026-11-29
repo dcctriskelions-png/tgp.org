@@ -68,6 +68,14 @@ window.tgpAllChapters = function (fromServer) {
   '.an-row label{display:flex;align-items:center;gap:6px;color:#e9e4d2;font-size:13px}' +
   '.an-post{background:#e8b83a;color:#111;border:0;border-radius:9px;padding:10px 16px;font:700 13px Arial,sans-serif;cursor:pointer}.an-post:disabled{opacity:.6}' +
   '#an-msg{font-size:12px;margin:8px 0 0;min-height:14px}#an-msg.err{color:#ff9d8f}#an-msg.ok{color:#8fd99a}' +
+  '.an-push{background:#1d1d24;border:1px solid #3a3320;border-radius:12px;padding:12px;margin:0 0 12px}.an-push.on{border-color:#2f5a38}' +
+  '.an-push-h{display:flex;align-items:center;gap:8px;font:700 14px Arial,sans-serif;color:#e8b83a;margin:0 0 4px}.an-push.on .an-push-h{color:#8fd99a}' +
+  '.an-push-h svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}' +
+  '.an-push p{margin:0 0 8px;font-size:13px;line-height:1.45;color:#cfc8b0}.an-push .btns{display:flex;gap:8px;flex-wrap:wrap}' +
+  '.an-push button{border-radius:9px;padding:9px 14px;font:700 13px Arial,sans-serif;cursor:pointer}' +
+  '.an-push .go{background:#e8b83a;color:#111;border:0}.an-push .go:disabled{opacity:.6}.an-push .alt{background:none;color:#e8b83a;border:1px solid #6b5a22}' +
+  '.an-push .note{margin:8px 0 0;font-size:12px;color:#9a9482}' +
+  '#an-toast.soft{background:#1d1d24;color:#f5f1e2;border-color:#6b5a22}#an-toast.soft b{color:#e8b83a}' +
   '@keyframes an-ring{0%,60%,100%{transform:rotate(0)}10%{transform:rotate(14deg)}20%{transform:rotate(-12deg)}30%{transform:rotate(9deg)}40%{transform:rotate(-6deg)}}' +
   '@media(min-width:821px){.an-float{bottom:24px;right:24px}#an-toast{left:auto;right:80px;bottom:24px;width:340px}}' +
   '@media(prefers-reduced-motion:reduce){#an-bell.ring .an-ico svg{animation:none}}';
@@ -118,6 +126,132 @@ window.tgpAllChapters = function (fromServer) {
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && open) closePanel(); });
   }
 
+  // ---------- phone notifications (Web Push) ----------
+  // Needs: sw.js importing /push-sw.js, and the Apps Script + Cloudflare push settings. The card only appears in the bell panel.
+  var who = TGP_INFO.admin ? 'admin' : (TGP_INFO.id || 'member');
+  var EP_KEY = 'tgp_push_ep', SYNC_KEY = 'tgp_push_sync', ASKED_KEY = 'tgp_push_asked';
+  var push = { status: 'checking', busy: false, note: '', prompt: false };    // status: checking | on | off | blocked | ios | unsupported
+  var BELL_SMALL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>';
+  function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function isIos() { return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+  function isStandalone() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
+  function pushCapable() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+  function keyToU8(s) { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function deviceName() { var u = navigator.userAgent; return (/iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : 'Device') + (isStandalone() ? ' app' : ' browser'); }
+  function swBadge(n) { try { if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ type: 'tgp-badge', n: n }); } catch (e) {} }
+
+  // Tell the server about this phone (once a day, or when the phone / the logged-in person changed).
+  function silentSync(sub) {
+    var tag = sub.endpoint + '|' + who, rec = {};
+    try { rec = JSON.parse(lsGet(SYNC_KEY) || '{}'); } catch (e) {}
+    lsSet(EP_KEY, sub.endpoint);
+    if (rec.t === tag && Date.now() - (rec.at || 0) < 864e5) return;
+    google.script.run.withSuccessHandler(function () { lsSet(SYNC_KEY, JSON.stringify({ t: tag, at: Date.now() })); })
+      .withFailureHandler(function () {}).pushSubscribe(TGP_TOKEN, sub.toJSON(), deviceName());
+  }
+  function refreshPushState(done) {
+    function fin() { if (done) done(); }
+    if (!pushCapable()) { push.status = (isIos() && !isStandalone()) ? 'ios' : 'unsupported'; return fin(); }
+    if (Notification.permission === 'denied') { push.status = 'blocked'; return fin(); }
+    navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
+      if (sub && Notification.permission === 'granted') { push.status = 'on'; silentSync(sub); }
+      else {
+        push.status = 'off';
+        if (!lsGet(ASKED_KEY) && !push.prompt) {                          // one gentle reminder, shown once per phone
+          lsSet(ASKED_KEY, '1'); push.prompt = true;
+          setTimeout(function () { push.prompt = false; updateIndicator(); }, 12000);
+        }
+      }
+    }).catch(function () { push.status = 'off'; }).then(fin);
+  }
+  function renderPushCard() { var old = document.querySelector('#an-body .an-push'); if (old) { var n = pushCard(); if (n) old.parentNode.replaceChild(n, old); } }
+  function pushFail(msg) { push.busy = false; push.note = msg; refreshPushState(function () { renderPushCard(); updateIndicator(); }); }
+
+  function enablePush() {
+    if (push.busy) return;
+    push.busy = true; push.note = ''; renderPushCard();
+    Notification.requestPermission().then(function (perm) {          // must run straight from the tap
+      if (perm !== 'granted') return pushFail(perm === 'denied' ? 'Notifications were blocked. Allow them in your phone settings for this app, then try again.' : 'Permission was not given.');
+      google.script.run.withSuccessHandler(function (cfg) {
+        if (!cfg || cfg.expired) return pushFail('Your session expired. Please log in again.');
+        if (!cfg.success || !cfg.enabled) return pushFail('Phone notifications are not switched on by the admin yet.');
+        navigator.serviceWorker.ready.then(function (reg) {
+          var opts = { userVisibleOnly: true, applicationServerKey: keyToU8(cfg.key) };
+          return reg.pushManager.getSubscription().then(function (old) { return old || reg.pushManager.subscribe(opts); })
+            .catch(function () { return reg.pushManager.getSubscription().then(function (o) { return o ? o.unsubscribe() : 0; }).then(function () { return reg.pushManager.subscribe(opts); }); });
+        }).then(function (sub) {
+          google.script.run.withSuccessHandler(function (r) {
+            if (!r || !r.success) return pushFail((r && r.message) || 'Could not save this phone. Please try again.');
+            lsSet(EP_KEY, sub.endpoint); lsSet(SYNC_KEY, JSON.stringify({ t: sub.endpoint + '|' + who, at: Date.now() }));
+            push.busy = false; push.note = 'Done. You will now get notifications on this phone.';
+            refreshPushState(function () { renderPushCard(); updateIndicator(); });
+          }).withFailureHandler(function (e) { pushFail((e && e.message) || 'Could not save this phone.'); }).pushSubscribe(TGP_TOKEN, sub.toJSON(), deviceName());
+        }).catch(function (e) { pushFail('Could not turn on notifications: ' + ((e && e.message) || e)); });
+      }).withFailureHandler(function (e) { pushFail((e && e.message) || 'Could not reach the server.'); }).getPushConfig(TGP_TOKEN);
+    });
+  }
+  function disablePush() {
+    if (push.busy) return;
+    push.busy = true; push.note = ''; renderPushCard();
+    navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
+      var ep = sub ? sub.endpoint : lsGet(EP_KEY);
+      if (ep) google.script.run.withSuccessHandler(function () {}).withFailureHandler(function () {}).pushUnsubscribe(TGP_TOKEN, ep);
+      lsSet(SYNC_KEY, ''); lsSet(EP_KEY, '');
+      return sub ? sub.unsubscribe() : 0;
+    }).catch(function () {}).then(function () { push.note = 'Phone notifications are off.'; push.busy = false; swBadge(0); refreshPushState(function () { renderPushCard(); }); });
+  }
+  function testPush() {
+    if (push.busy) return;
+    push.busy = true; push.note = 'Sending a test...'; renderPushCard();
+    google.script.run.withSuccessHandler(function (r) {
+      push.busy = false; push.note = (r && r.success) ? 'Test sent. It should appear on this phone in a few seconds.' : ((r && r.message) || 'Could not send the test.'); renderPushCard();
+    }).withFailureHandler(function (e) { push.busy = false; push.note = (e && e.message) || 'Could not send the test.'; renderPushCard(); }).pushTest(TGP_TOKEN);
+  }
+  function pushCard() {
+    var s = push.status; if (s === 'checking') return null;
+    var c = el('div', 'an-push' + (s === 'on' ? ' on' : '')), h = el('div', 'an-push-h'), ic = el('span'); ic.innerHTML = BELL_SMALL; h.appendChild(ic.firstChild);
+    var btns = el('div', 'btns'), b;
+    if (s === 'on') {
+      h.appendChild(document.createTextNode('Phone notifications are ON'));
+      c.appendChild(h); c.appendChild(el('p', '', 'Announcements, chapter messages and activities reach this phone even when the app is closed.'));
+      b = el('button', 'go', 'Send me a test'); b.type = 'button'; b.disabled = push.busy; b.onclick = testPush; btns.appendChild(b);
+      b = el('button', 'alt', 'Turn off'); b.type = 'button'; b.disabled = push.busy; b.onclick = disablePush; btns.appendChild(b);
+    } else if (s === 'off') {
+      h.appendChild(document.createTextNode('Get notified on your phone'));
+      c.appendChild(h); c.appendChild(el('p', '', 'Receive announcements, chapter messages and activity reminders as phone notifications, with a number on the app icon, even when the app is closed.'));
+      b = el('button', 'go', push.busy ? 'Please wait...' : 'Turn on notifications'); b.type = 'button'; b.disabled = push.busy; b.onclick = enablePush; btns.appendChild(b);
+    } else if (s === 'blocked') {
+      h.appendChild(document.createTextNode('Notifications are blocked'));
+      c.appendChild(h); c.appendChild(el('p', '', 'Open your phone Settings > Notifications, choose this app (or your browser) and allow notifications. Then come back here.'));
+    } else if (s === 'ios') {
+      h.appendChild(document.createTextNode('Add the app to your Home Screen first'));
+      c.appendChild(h); c.appendChild(el('p', '', 'On iPhone / iPad: tap the Share button, choose "Add to Home Screen", open the app from the Home Screen, then turn on notifications here.'));
+    } else {
+      h.appendChild(document.createTextNode('Phone notifications'));
+      c.appendChild(h); c.appendChild(el('p', '', 'This browser cannot show phone notifications. Use Chrome (Android) or the Home Screen app (iPhone).'));
+    }
+    if (btns.childNodes.length) c.appendChild(btns);
+    if (push.note) c.appendChild(el('div', 'note', push.note));
+    return c;
+  }
+  function handleOpen(h) {
+    h = String(h || '');
+    if (h === '#announcements') openPanel();
+    else if (h === '#pending') { var p = document.querySelector('.nav[data-v="pending"]'); if (p) p.click(); }
+    else return;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  }
+  function onSwMessage(e) {
+    var d = e.data || {};
+    if (d.type === 'tgp-push') { load(true, function () { if (open && !typing()) render(); updateIndicator(); }); }
+    else if (d.type === 'tgp-open') handleOpen(d.hash);
+  }
+  function onLogoutPush() {                                              // this phone should stop receiving this person's notifications
+    var ep = lsGet(EP_KEY);
+    if (ep) { google.script.run.withSuccessHandler(function () {}).withFailureHandler(function () {}).pushUnsubscribe(TGP_TOKEN, ep); lsSet(SYNC_KEY, ''); lsSet(EP_KEY, ''); }
+  }
+
   // ---------- indicator ----------
   function updateIndicator() {
     var n = unread().length, badge = $('an-badge'), bell = $('an-bell'), toast = $('an-toast');
@@ -126,17 +260,22 @@ window.tgpAllChapters = function (fromServer) {
     bell.classList.toggle('ring', n > 0);
     if (!open && urgent.length) {
       toast.innerHTML = ''; var b = el('b', '', 'Urgent: '); toast.appendChild(b); toast.appendChild(document.createTextNode(urgent[0].title + ' \u2014 tap to read'));
-      toast.style.display = 'block';
+      toast.className = ''; toast.style.display = 'block';
+    } else if (!open && push.prompt) {
+      toast.innerHTML = ''; toast.appendChild(el('b', '', 'Phone alerts: ')); toast.appendChild(document.createTextNode('get announcements on your phone \u2014 tap to turn on'));
+      toast.className = 'soft'; toast.style.display = 'block';
     } else toast.style.display = 'none';
     try {                                     // number on the app icon (only where the phone supports it)
       if (n && navigator.setAppBadge) navigator.setAppBadge(n); else if (!n && navigator.clearAppBadge) navigator.clearAppBadge();
     } catch (e) {}
+    swBadge(n);
   }
 
   // ---------- panel ----------
   function render() {
     var body = $('an-body'); if (!body) return; body.innerHTML = '';
     var seen = open ? panelSeen : getSeen();
+    var pc = pushCard(); if (pc) body.appendChild(pc);
     if (canPost) {
       if (formOpen) body.appendChild(buildForm());
       else { var nb = el('button', 'an-new', '+ New announcement'); nb.type = 'button'; nb.onclick = function () { formOpen = true; render(); var t = $('an-title'); if (t) t.focus(); }; body.appendChild(nb); }
@@ -251,6 +390,10 @@ window.tgpAllChapters = function (fromServer) {
     } catch (e) {}
     updateIndicator();
     load(false);
+    refreshPushState(function () { renderPushCard(); updateIndicator(); });
+    if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', onSwMessage);
+    var outBtn = document.getElementById('out'); if (outBtn) outBtn.addEventListener('click', onLogoutPush, true);
+    if (location.hash) setTimeout(function () { handleOpen(location.hash); }, 500);   // opened from a phone notification
     setInterval(function () { if (!document.hidden) load(true); }, POLL_MS);
     document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - lastLoad > 30000) load(true); });
   }
