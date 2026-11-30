@@ -2,7 +2,7 @@
    It never touches requests to Apps Script (member data always comes live from the server)
    and never stores pages whose address contains a login token. */
 importScripts('/push-sw.js');
-var CACHE = 'tgp-v5';
+var CACHE = 'tgp-v6';
 var SHELL = ['/offline.html', '/splash.html', '/icons/icon-192.png', '/icons/icon-512.png', '/favicon.ico', '/gas-shim.js', '/session.js'];
 
 self.addEventListener('install', function (e) {
@@ -10,7 +10,7 @@ self.addEventListener('install', function (e) {
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
+    return Promise.all(keys.filter(function (k) { return k !== CACHE && k.indexOf('tgp-badge') !== 0; })   /* keep the app-icon number memory from push-sw.js */.map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
 self.addEventListener('fetch', function (e) {
