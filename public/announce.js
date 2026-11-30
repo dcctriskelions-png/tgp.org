@@ -150,6 +150,32 @@ window.tgpAllChapters = function (fromServer) {
     google.script.run.withSuccessHandler(function () { lsSet(SYNC_KEY, JSON.stringify({ t: tag, at: Date.now() })); })
       .withFailureHandler(function () {}).pushSubscribe(TGP_TOKEN, sub.toJSON(), deviceName());
   }
+  // If the admin changed the notification keys, this phone's registration no longer matches: renew it automatically.
+  function keyMatches(sub, keyB64) {
+    try {
+      var k = sub.options && sub.options.applicationServerKey; if (!k) return true;
+      var a = new Uint8Array(k), b = keyToU8(keyB64); if (a.length !== b.length) return false;
+      for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+      return true;
+    } catch (e) { return true; }
+  }
+  var healing = false;
+  function checkPushKey(keyB64) {
+    if (healing || !keyB64 || push.status !== 'on' || !pushCapable() || Notification.permission !== 'granted') return;
+    var last = Number(lsGet('tgp_push_heal') || 0); if (Date.now() - last < 600000) return;      // at most once every 10 minutes
+    navigator.serviceWorker.ready.then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (old) {
+        if (!old || keyMatches(old, keyB64)) return;
+        healing = true; lsSet('tgp_push_heal', String(Date.now()));
+        var oldEp = old.endpoint;
+        return old.unsubscribe().then(function () { return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyToU8(keyB64) }); }).then(function (sub) {
+          google.script.run.withSuccessHandler(function () { healing = false; lsSet(EP_KEY, sub.endpoint); lsSet(SYNC_KEY, JSON.stringify({ t: sub.endpoint + '|' + who, at: Date.now() })); })
+            .withFailureHandler(function () { healing = false; }).pushSubscribe(TGP_TOKEN, sub.toJSON(), deviceName());
+          google.script.run.withSuccessHandler(function () {}).withFailureHandler(function () {}).pushUnsubscribe(TGP_TOKEN, oldEp);
+        });
+      });
+    }).catch(function () { healing = false; });
+  }
   function refreshPushState(done) {
     function fin() { if (done) done(); }
     if (!pushCapable()) { push.status = (isIos() && !isStandalone()) ? 'ios' : 'unsupported'; return fin(); }
@@ -374,7 +400,7 @@ window.tgpAllChapters = function (fromServer) {
     loading = true;
     google.script.run.withSuccessHandler(function (r) {
       loading = false; lastLoad = Date.now();
-      if (r && r.success) { items = r.items || []; canPost = r.canPost !== false; canAll = !!r.canPostAll; myCh = r.myChapters || []; allCh = window.tgpAllChapters(r.allChapters); loadError = ''; try { sessionStorage.setItem('tgp_ann_cache', JSON.stringify({ t: lastLoad, items: items })); } catch (e) {} }
+      if (r && r.success) { items = r.items || []; canPost = r.canPost !== false; canAll = !!r.canPostAll; myCh = r.myChapters || []; allCh = window.tgpAllChapters(r.allChapters); loadError = ''; checkPushKey(r.pushKey); try { sessionStorage.setItem('tgp_ann_cache', JSON.stringify({ t: lastLoad, items: items })); } catch (e) {} }
       else if (!r || !r.expired) loadError = 'Could not load announcements. Please try again.';
       updateIndicator(); if (done) done();
     }).withFailureHandler(function () {
