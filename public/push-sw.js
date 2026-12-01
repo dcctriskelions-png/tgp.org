@@ -61,6 +61,7 @@
   self.addEventListener('message', function (e) {
     var d = e.data || {};
     if (d.type === 'tgp-badge') e.waitUntil(setCount(Number(d.n) || 0));
+    else if (d.type === 'tgp-ping' && e.source) { try { e.source.postMessage({ type: 'tgp-pong', v: 2 }); } catch (x) {} }   // "are you the version with notifications?"
   });
 
   // The phone replaced the subscription: make a new one; the app re-registers it with the server the next time it opens.
