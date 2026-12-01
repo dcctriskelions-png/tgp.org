@@ -74,7 +74,7 @@ window.tgpAllChapters = function (fromServer) {
   '.an-push p{margin:0 0 8px;font-size:13px;line-height:1.45;color:#cfc8b0}.an-push .btns{display:flex;gap:8px;flex-wrap:wrap}' +
   '.an-push button{border-radius:9px;padding:9px 14px;font:700 13px Arial,sans-serif;cursor:pointer}' +
   '.an-push .go{background:#e8b83a;color:#111;border:0}.an-push .go:disabled{opacity:.6}.an-push .alt{background:none;color:#e8b83a;border:1px solid #6b5a22}' +
-  '.an-push .note{margin:8px 0 0;font-size:12px;color:#9a9482}' +
+  '.an-push .note{margin:8px 0 0;font-size:12px;color:#9a9482;white-space:pre-line;line-height:1.5}' +
   '#an-toast.soft{background:#1d1d24;color:#f5f1e2;border-color:#6b5a22}#an-toast.soft b{color:#e8b83a}' +
   '@keyframes an-ring{0%,60%,100%{transform:rotate(0)}10%{transform:rotate(14deg)}20%{transform:rotate(-12deg)}30%{transform:rotate(9deg)}40%{transform:rotate(-6deg)}}' +
   '@media(min-width:821px){.an-float{bottom:24px;right:24px}#an-toast{left:auto;right:80px;bottom:24px;width:340px}}' +
@@ -234,6 +234,29 @@ window.tgpAllChapters = function (fromServer) {
       push.busy = false; push.note = (r && r.success) ? 'Test sent. It should appear on this phone in a few seconds.' : ((r && r.message) || 'Could not send the test.'); renderPushCard();
     }).withFailureHandler(function (e) { push.busy = false; push.note = (e && e.message) || 'Could not send the test.'; renderPushCard(); }).pushTest(TGP_TOKEN);
   }
+  // Finds out why a notification does not appear: old app version, missing registration, or phone settings.
+  function checkPhone() {
+    if (push.busy) return;
+    push.busy = true; push.note = 'Checking this phone...'; renderPushCard();
+    var lines = ['Permission: ' + (Notification.permission === 'granted' ? 'allowed' : Notification.permission.toUpperCase())];
+    navigator.serviceWorker.ready.then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (sub) {
+        lines.push('This phone is registered for push: ' + (sub ? 'yes' : 'NO - turn notifications off and on again'));
+        return new Promise(function (res) {
+          var t = setTimeout(function () { navigator.serviceWorker.removeEventListener('message', h); res(false); }, 2500);
+          function h(e) { if (e.data && e.data.type === 'tgp-pong') { clearTimeout(t); navigator.serviceWorker.removeEventListener('message', h); res(true); } }
+          navigator.serviceWorker.addEventListener('message', h);
+          try { (navigator.serviceWorker.controller || reg.active).postMessage({ type: 'tgp-ping' }); } catch (e) { clearTimeout(t); res(false); }
+        });
+      }).then(function (pong) {
+        lines.push('Notification software on this phone: ' + (pong ? 'up to date' : 'OLD. Close the app completely, reopen it, wait 10 seconds, then press Check again.'));
+        if (!pong) { try { reg.update(); } catch (e) {} }
+        return reg.showNotification('Phone check', { body: 'If you can see this, your phone can show notifications.', icon: '/icons/apple-touch-icon.png', tag: 'tgp-local' })
+          .then(function () { lines.push('A sample notification was just shown. If you did NOT see it, notifications are blocked in your phone settings for this app (Settings > Apps > this app > Notifications), or Do Not Disturb is on.'); });
+      });
+    }).catch(function (e) { lines.push('Problem: ' + ((e && e.message) || e)); })
+      .then(function () { push.busy = false; push.note = lines.join('\n'); renderPushCard(); });
+  }
   function pushCard() {
     var s = push.status; if (s === 'checking') return null;
     var c = el('div', 'an-push' + (s === 'on' ? ' on' : '')), h = el('div', 'an-push-h'), ic = el('span'); ic.innerHTML = BELL_SMALL; h.appendChild(ic.firstChild);
@@ -242,6 +265,7 @@ window.tgpAllChapters = function (fromServer) {
       h.appendChild(document.createTextNode('Phone notifications are ON'));
       c.appendChild(h); c.appendChild(el('p', '', 'Announcements, chapter messages and activities reach this phone even when the app is closed.'));
       b = el('button', 'go', 'Send me a test'); b.type = 'button'; b.disabled = push.busy; b.onclick = testPush; btns.appendChild(b);
+      b = el('button', 'alt', 'Check this phone'); b.type = 'button'; b.disabled = push.busy; b.onclick = checkPhone; btns.appendChild(b);
       b = el('button', 'alt', 'Turn off'); b.type = 'button'; b.disabled = push.busy; b.onclick = disablePush; btns.appendChild(b);
     } else if (s === 'off') {
       h.appendChild(document.createTextNode('Get notified on your phone'));
