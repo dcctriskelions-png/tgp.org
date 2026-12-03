@@ -550,7 +550,14 @@ function showSaved(firstName) {
   const tail = document.createElement('div');
   tail.style.cssText = 'margin-top:8px;font-weight:500';
   tail.textContent = 'Please stay tuned for updates.';
-  wrap.appendChild(head); wrap.appendChild(lead); wrap.appendChild(list); wrap.appendChild(tail);
+  const chk = document.createElement('div');
+  chk.style.cssText = 'margin-top:12px;font-weight:600';
+  chk.appendChild(document.createTextNode('You can check the status of your application at any time: '));
+  const chkLink = document.createElement('a');
+  chkLink.href = 'status.html'; chkLink.textContent = 'Check Application Status';
+  chkLink.style.cssText = 'color:inherit;text-decoration:underline;font-weight:800';
+  chk.appendChild(chkLink);
+  wrap.appendChild(head); wrap.appendChild(lead); wrap.appendChild(list); wrap.appendChild(tail); wrap.appendChild(chk);
   box.appendChild(wrap);
   box.className = 'message success';
   window.scrollTo({top: 0, behavior: 'smooth'});
