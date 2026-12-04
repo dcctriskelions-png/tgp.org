@@ -684,17 +684,33 @@ function loadXlsx(cb, fail) {
   var sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
   sc.onload = cb; sc.onerror = fail; document.head.appendChild(sc);
 }
-function hm(x) { var p = String(x || '').split(' '); return p[1] ? fmtT(p[1].slice(0, 5)) : ''; }       // "2026-11-22 14:03" -> "2:03 PM"
+function hm(x) { var t = String(x || '').trim(); if (!t) return ''; if (t.indexOf(' ') !== -1) t = t.split(' ')[1]; return /^\d{1,2}:\d{2}/.test(t) ? fmtT(t.slice(0, 5)) : t; }       // "14:03" or "2026-11-22 14:03" -> "2:03 PM"
 function safeName(t) { return String(t || 'Activity').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 50) || 'Activity'; }
 function exportAct(i, kind) {
-  var a = SHOW[i]; say('Preparing the ' + (kind === 'pdf' ? 'PDF report' : kind === 'word' ? 'Word file' : 'Excel file') + '...', true);
+  var a = SHOW[i], label = kind === 'pdf' ? 'PDF report' : kind === 'word' ? 'Word file' : 'Excel file';
+  say('Preparing the ' + label + '...', true);
+  function fail(e) { say('Could not create the ' + label + ': ' + ((e && e.message) || e || 'unknown error'), false); }
   call(function (r) {
     if (!r || !r.success) return say((r && r.message) || 'Could not export this activity.', false);
-    if (kind === 'pdf') { printReport(r); say('', true); return; }
-    if (kind === 'word') { tgpWord(wordModel(r), 'Activity - ' + r.activity.title + ' - ' + r.activity.date).then(function () { say('Word file downloaded.', true); }); return; }
-    loadXlsx(function () { try { buildXlsx(r); say('Excel file downloaded.', true); } catch (e) { say('Could not build the Excel file: ' + (e && e.message), false); } },
-      function () { say('The Excel tool could not be loaded. Check your connection and try again.', false); });
+    var name = 'Activity - ' + r.activity.title + ' - ' + r.activity.date;
+    try {
+      if (kind === 'pdf') return tgpPdf(wordModel(r), name).then(function () { say('PDF ready (if nothing downloaded, choose "Save as PDF" in the print window).', true); }, fail);
+      if (kind === 'word') return tgpWord(wordModel(r), name).then(function () { say('Word file downloaded.', true); }, fail);
+      tgpXlsx(xlsxSheets(r), name).then(function () { say('Excel file downloaded.', true); }, fail);
+    } catch (e) { fail(e); }
   }).actExportData(TOKEN, a.id);
+}
+function xlsxSheets(r) {
+  var A = r.activity;
+  var info = [['ACTIVITY REPORT', ''], ['', ''], ['Name of Activity', A.title], ['Type', A.type], ['Date', fmtD(A.date)], ['Time In (start)', fmtT(A.start)], ['Time Out (end)', fmtT(A.end)],
+    ['Venue', A.location || ''], ['Status', A.status || ''], ['Created by', A.createdBy || ''], ['Total attendees', r.total], ['Description', A.description || '']];
+  if (A.isMeeting) info.push(['Minutes of the Meeting', A.minutes ? 'See the "Minutes" sheet' : '(none recorded yet)']);
+  info.push(['', ''], ['Generated', (r.generatedAt || '') + (r.generatedBy ? ' by ' + r.generatedBy : '')]);
+  var rows = [['#', 'Name', 'Member ID', 'Time In', 'Time Out', 'Duration']];
+  r.attendees.forEach(function (x, n) { rows.push([n + 1, x.name, x.memberId, timeCell(x.timeIn), x.timeOut ? timeCell(x.timeOut) : 'No time out', x.timeOut ? fmtDur(x.minutes) : '\u2014']); });
+  var sheets = [{ name: 'Activity', rows: info }, { name: 'Attendees', rows: rows }];
+  if (A.isMeeting && A.minutes) sheets.push({ name: 'Minutes', rows: [['MINUTES OF THE MEETING'], [A.title + ' - ' + fmtD(A.date)], ['']].concat(String(A.minutes).split('\n').map(function (l) { return [l]; })) });
+  return sheets;
 }
 function timeCell(x) { return hm(x) || '\u2014'; }
 function buildXlsx(r) {
