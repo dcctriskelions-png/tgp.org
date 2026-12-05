@@ -843,13 +843,15 @@ document.getElementById('mexp').onclick = function () {
 <script>
 var PROWS = [];
 var ID_FORMAT = /^7100-\d{3}-\d{4}-\d{5}$/;
-function loadPending() {
+function loadPending(quiet) {
   var t = document.getElementById('pt');
-  t.innerHTML = '<tr><td>Loading...</td></tr>';
+  if (quiet && document.activeElement && document.activeElement.className === 'idin') return;      // do not wipe an ID the admin is typing
+  var typed = {}; if (quiet) Array.prototype.forEach.call(t.querySelectorAll('input.idin'), function (i) { typed[i.id] = i.value; });
+  if (!quiet) t.innerHTML = '<tr><td>Loading...</td></tr>';
   google.script.run
     .withSuccessHandler(function (r) {
       if (r && r.expired) return expired();
-      if (!r || !r.success) { t.innerHTML = '<tr><td>' + esc((r && r.message) || 'Failed to load.') + '</td></tr>'; return; }
+      if (!r || !r.success) { if (!quiet) t.innerHTML = '<tr><td>' + esc((r && r.message) || 'Failed to load.') + '</td></tr>'; return; }
       PROWS = r.rows;
       document.getElementById('pcount').textContent = PROWS.length;
       document.getElementById('pmsg').textContent = PROWS.length + ' pending';
@@ -863,8 +865,9 @@ function loadPending() {
             '<td style="white-space:nowrap"><button class="btn btn-ic ico-check" onclick="assignId(' + x.r + ')">Approve</button> ' +
             '<button class="btn red btn-ic ico-x" onclick="declineId(' + x.r + ')">Decline</button></td></tr>';
         }).join('') + '</tbody>';
+      if (quiet) Object.keys(typed).forEach(function (k) { var i = document.getElementById(k); if (i && typed[k] !== i.value) i.value = typed[k]; });
     })
-    .withFailureHandler(function (e) { t.innerHTML = '<tr><td>' + esc(e.message) + '</td></tr>'; })
+    .withFailureHandler(function (e) { if (quiet) return; t.innerHTML = '<tr><td>' + esc(e.message) + '</td></tr>'; })
     .getPending(TOKEN);
 }
 function assignId(rowNo) {
