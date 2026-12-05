@@ -780,7 +780,7 @@ function setAdmin(id, on) {
       });
       var model = { title: 'Members by Chapter', subtitle: (chosen || 'All chapters') + ' - generated ' + (r.generatedAt || '') + ' (Philippine time)', landscape: true, blocks: blocks };
       var name = 'Members by Chapter - ' + (chosen || 'All chapters') + ' - ' + String(r.generatedAt || '').slice(0, 10);
-      (fmt === 'pdf' ? tgpPdf(model, name) : tgpWord(model, name)).then(function () { done('Done. Check your downloads.'); });
+      Promise.resolve().then(function () { return fmt === 'pdf' ? tgpPdf(model, name) : tgpWord(model, name); }).then(function () { done('Done. Check your downloads.'); }, function (e) { done('Could not create the file: ' + ((e && e.message) || e || 'unknown error')); });
     }).withFailureHandler(function (e) { done(e.message || 'Could not export.'); }).membersExport(TOKEN);
   };
 });
@@ -828,7 +828,9 @@ document.getElementById('mexp').onclick = function () {
           XLSX.utils.book_append_sheet(wb, toSheet(['CHAPTER (GROUP)'].concat(cols), all), sheetName('All Members', used)); }
         var d = new Date(r.generatedAt ? r.generatedAt.replace(' ', 'T') : Date.now()), stamp = isNaN(d) ? '' : d.toISOString().slice(0, 10);
         var fname = 'Members_' + (chosen ? chosen.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') : 'by_Chapter') + (stamp ? '_' + stamp : '') + '.xlsx';
-        XLSX.writeFile(wb, fname); done('Downloaded ' + fname);
+        var out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' }), url = URL.createObjectURL(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })), lk = document.createElement('a');
+        lk.href = url; lk.download = fname; lk.style.display = 'none'; document.body.appendChild(lk); lk.click(); setTimeout(function () { URL.revokeObjectURL(url); lk.remove(); }, 4000);
+        done('Downloaded ' + fname);
       } catch (err) { done('Could not build the Excel file: ' + (err && err.message)); }
     }).withFailureHandler(function (e) { done(e.message || 'Could not export.'); }).membersExport(TOKEN);
   }, function () { done('The Excel tool could not be loaded. Check your connection and try again.'); });
