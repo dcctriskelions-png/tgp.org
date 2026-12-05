@@ -38,7 +38,7 @@
     // Every push must show a notification (phones cancel the permission otherwise).
     e.waitUntil(Promise.all([
       self.registration.showNotification(d.title || 'TGP DCC', opts),
-      getCount().then(function (n) { return setCount(n + 1); }),
+      (d.kind === 'test' ? Promise.resolve() : getCount().then(function (n) { return setCount(n + 1); })),
       tellPages({ type: 'tgp-push', kind: d.kind || '' })
     ]));
   });
