@@ -143,9 +143,10 @@ body.app{display:flex;min-height:100vh}
  .nav.on{background:linear-gradient(180deg,var(--gold2),var(--gold) 58%,var(--golddk));color:#17130a;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 16px -8px rgba(212,175,55,.7)}
  .nav.on .ico{color:#17130a}
  .nav .badge{position:absolute;top:2px;left:50%;margin:0 0 0 7px;min-width:18px;height:18px;padding:0 5px;font-size:10px;line-height:18px;background:#0a0a0b;color:var(--gold2);box-shadow:0 0 0 1.5px var(--gold)}
- #out{position:fixed;top:calc(9px + env(safe-area-inset-top));right:12px;z-index:90;width:42px;height:42px;padding:0;margin:0;flex:none;gap:0;justify-content:center;border-radius:14px;
+ #out{position:fixed;top:calc(9px + env(safe-area-inset-top));right:12px;z-index:90;width:auto;height:40px;padding:0 13px 0 11px;margin:0;flex:none;gap:6px;justify-content:center;border-radius:14px;flex-direction:row;
   background:rgba(255,255,255,.07);border:1px solid rgba(212,175,55,.5)}
- #out .ico{font-size:19px;color:var(--gold2)}#out span{display:none}
+ #out .ico{font-size:18px;color:var(--gold2)}#out span{display:inline;font:800 12px var(--font);letter-spacing:.03em;color:var(--gold2)}
+ #aview>.ph,#gview>.ph{padding-right:104px}
  #main{padding:18px 14px 12px}
  .ph h1{font-size:19px}.phi{width:40px;height:40px;font-size:19px}
  .box,.card{padding:15px 14px}
@@ -221,6 +222,18 @@ body.app{display:flex;min-height:100vh}
 .rt blockquote{margin:0 0 .65em 40px;padding:0}.rt hr{border:0;border-top:1px solid var(--g300);margin:.9em 0}.rt a{color:var(--golddk2)}
 section.box{border-left:4px solid var(--gold);padding:20px 22px;margin:0 0 16px;box-shadow:var(--sh2)}
 section.box>h2{display:flex;align-items:center;gap:11px;margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid var(--g200);font:800 13px var(--font);letter-spacing:.13em;text-transform:uppercase;color:var(--ink);position:relative}
+/* About Us sections: each one is a button that drops its whole content down ("See more") */
+section.box.acc{padding:0;overflow:hidden}
+section.box.acc>h2{margin:0;padding:0;border:0;display:block;font:inherit;letter-spacing:0;text-transform:none}
+section.box.acc>h2::after{display:none}
+.accb{display:flex;align-items:center;gap:11px;width:100%;margin:0;padding:15px 18px;background:none;border:0;text-align:left;cursor:pointer;color:var(--ink);font:800 13px var(--font);letter-spacing:.13em;text-transform:uppercase;-webkit-tap-highlight-color:transparent}
+.accb:hover{background:rgba(212,175,55,.08)}.accb:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.accb .t{flex:1;min-width:0;overflow-wrap:anywhere}
+.accb .more{flex:none;font:700 11px var(--font);letter-spacing:.04em;text-transform:none;color:var(--golddk2)}
+.accb .chev{flex:none;font-size:18px;color:var(--golddk2);transition:transform .2s}
+section.box.acc.open .accb .chev{transform:rotate(180deg)}
+.accp{display:none;padding:2px 20px 18px;border-top:1px solid var(--g200)}
+section.box.acc.open .accp{display:block;padding-top:14px}
 section.box>h2::after{content:"";position:absolute;left:0;bottom:-1px;width:56px;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--golddk),var(--gold2))}
 .hb{width:30px;height:30px;flex:none;border-radius:9px;display:grid;place-items:center;font-size:16px;color:var(--gold2);background:linear-gradient(150deg,#2b2b31,#09090a);box-shadow:inset 0 0 0 1px rgba(212,175,55,.45)}
 .gg{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
@@ -256,17 +269,19 @@ function goLogin() { tgpClear(); location.href = 'MemberLogin.html'; }
   <div class="brand"><span class="logos " aria-hidden="true"><span class="lg lg-phi"></span><span class="lg lg-sigma"></span><span class="lg lg-tao"></span><span class="lg lg-tym"></span></span><div class="bt"><b><span class="l">Tau Gamma Phi &amp; Tau Gamma Sigma</span><span class="s">Dipolog City Council</span></b><small>Dipolog City Council</small><small class="mu"></small></div></div>
   <div class="who"><span class="av"><i class="ico ico-user"></i></span><span class="nm"></span></div>
   <nav class="navs">
-<button class="nav on" id="navA"><i class="ico ico-about"></i><span class="l">About Us</span><span class="s">About</span></button><button class="nav" id="navG"><i class="ico ico-gallery"></i><span class="l">Gallery</span><span class="s">Gallery</span></button><a class="nav" id="navC" href="#" target="_top"><i class="ico ico-cert"></i><span class="l">COL</span><span class="s">COL</span></a><a class="nav" id="navAct" href="#" target="_top"><i class="ico ico-calendar"></i><span class="l">Activities</span><span class="s">Activities</span></a><a class="nav" id="navF" href="#" target="_top"><i class="ico ico-file"></i><span class="l">Files</span><span class="s">Files</span></a><a class="nav" id="prof" href="#" target="_top"><i class="ico ico-idcard"></i><span class="l">My Profile</span><span class="s">Profile</span></a><button class="nav" id="out"><i class="ico ico-logout"></i><span>Log out</span></button>
+<button class="nav on" id="navA"><i class="ico ico-about"></i><span class="l">About Us</span><span class="s">About</span></button><button class="nav" id="navG"><i class="ico ico-gallery"></i><span class="l">Gallery</span><span class="s">Gallery</span></button><a class="nav" id="navC" href="#" target="_top"><i class="ico ico-cert"></i><span class="l">COL</span><span class="s">COL</span></a><a class="nav" id="navAct" href="#" target="_top"><i class="ico ico-calendar"></i><span class="l">Activities</span><span class="s">Activities</span></a><a class="nav" id="navF" href="#" target="_top"><i class="ico ico-file"></i><span class="l">Files</span><span class="s">Files</span></a><a class="nav" id="prof" href="#" target="_top"><i class="ico ico-idcard"></i><span class="l">My Profile</span><span class="s">Profile</span></a><button class="nav" id="out"><i class="ico ico-logout"></i><span>Log-out</span></button>
   </nav>
 </aside>
 <main id="main">
   <div id="aview">
     <div class="ph"><span class="phi"><i class="ico ico-about"></i></span><div><h1>About Us</h1><p class="muted">Who we are and what we stand for.</p></div></div>
     <div id="content">Loading...</div>
-    <section class="box" id="offBox"><h2><span class="hb"><i class="ico ico-landmark"></i></span>Officers</h2>
+    <section class="box acc" id="offBox"><h2><button type="button" class="accb" aria-expanded="false"><span class="hb"><i class="ico ico-landmark"></i></span><span class="t">Officers &mdash; Council &amp; Chapters</span><span class="more">See more</span><i class="ico ico-chev-d chev"></i></button></h2>
+      <div class="accp">
       <p class="muted" style="margin:0 0 10px">Officers of the Council and of each Chapter, with the date they were elected into office.</p>
       <div style="margin-bottom:12px"><label for="offFilter" style="display:block;font-weight:700;font-size:13px;margin-bottom:4px">Show</label><select id="offFilter" style="max-width:360px;width:100%"></select></div>
       <div id="offList">Loading...</div>
+      </div>
     </section>
   </div>
   <div id="gview" style="display:none">
@@ -317,13 +332,23 @@ function cleanHtml(html) {
 }
 function looksHtml(b) { return /<\/?(p|div|br|b|i|u|s|strong|em|ul|ol|li|h[1-4]|span|blockquote|a|hr|sub|sup)\b/i.test(b); }
 function toHtml(s) { if (s.html != null) return s.html; var b = String(s.body || ''); return looksHtml(b) ? cleanHtml(b) : esc(b).replace(/\n/g, '<br>'); }
+function accHtml(titleHtml, bodyHtml, id) {
+  return '<section class="box acc"' + (id ? ' id="' + id + '"' : '') + '><h2><button type="button" class="accb" aria-expanded="false"><span class="hb"><i class="ico ico-landmark"></i></span><span class="t">' + titleHtml + '</span><span class="more">See more</span><i class="ico ico-chev-d chev"></i></button></h2><div class="accp">' + bodyHtml + '</div></section>';
+}
+document.addEventListener('click', function (e) {          // tap a heading: its content drops down / folds up
+  var b = e.target.closest ? e.target.closest('.accb') : null; if (!b) return;
+  var sec = b.closest('section.acc'), open = !sec.classList.contains('open');
+  sec.classList.toggle('open', open); b.setAttribute('aria-expanded', open ? 'true' : 'false');
+  b.querySelector('.more').textContent = open ? 'See less' : 'See more';
+  if (open && sec.scrollIntoView) setTimeout(function () { var r = sec.getBoundingClientRect(); if (r.top < 70) sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30);
+});
 google.script.run
   .withSuccessHandler(function (r) {
     var box = document.getElementById('content');
     if (r && r.expired) return goLogin();
     if (!r || !r.success) { box.textContent = (r && r.message) || 'Could not load content.'; return; }
     box.innerHTML = r.sections.length ? r.sections.map(function (s) {
-      return '<section class="box"><h2><span class="hb"><i class="ico ico-landmark"></i></span>' + esc(s.title) + '</h2><div class="rt">' + toHtml(s) + '</div></section>';
+      return accHtml(esc(s.title), '<div class="rt">' + toHtml(s) + '</div>');
     }).join('') : '<section class="box"><p>No content has been posted yet.</p></section>';
   })
   .withFailureHandler(function (e) { document.getElementById('content').textContent = 'Error: ' + e.message; })
