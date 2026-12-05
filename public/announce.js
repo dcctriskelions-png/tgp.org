@@ -250,6 +250,20 @@ window.tgpAllChapters = function (fromServer) {
         .pushTest(TGP_TOKEN, sub ? sub.toJSON() : null, deviceName());
     });
   }
+  // Admin only: how many admin phones the server knows, and what happened the last time it tried to send an alert.
+  function alertStatus() {
+    if (push.busy) return;
+    push.busy = true; push.note = 'Checking the server...'; renderPushCard();
+    google.script.run.withSuccessHandler(function (r) {
+      push.busy = false;
+      if (!r || !r.success) { push.note = (r && r.message) || 'Could not read the status.'; return renderPushCard(); }
+      var L = ['Phone notifications switched on at the server: ' + (r.enabled ? 'yes' : 'NO - PUSH_URL / PUSH_SECRET / VAPID_PUBLIC are not all set in Script Properties')];
+      L.push('Admin phones registered: ' + r.admins.length + (r.admins.length ? ' (' + r.admins.map(function (x) { return x.device + ', since ' + x.since; }).join('; ') + ')' : ' - NONE. Press "Turn off" then "Turn on notifications" on the admin phone.'));
+      L.push('Member phones registered: ' + r.members);
+      L.push('Last attempt: ' + (r.last || 'nothing has been sent yet'));
+      push.note = L.join('\n'); renderPushCard();
+    }).withFailureHandler(function (e) { push.busy = false; push.note = (e && e.message) || 'Could not read the status.'; renderPushCard(); }).getPushStatus(TGP_TOKEN);
+  }
   // Finds out why a notification does not appear: old app version, missing registration, or phone settings.
   function checkPhone() {
     if (push.busy) return;
@@ -282,6 +296,7 @@ window.tgpAllChapters = function (fromServer) {
       c.appendChild(h); c.appendChild(el('p', '', 'Announcements, chapter messages and activities reach this phone even when the app is closed.'));
       b = el('button', 'go', 'Send me a test'); b.type = 'button'; b.disabled = push.busy; b.onclick = testPush; btns.appendChild(b);
       b = el('button', 'alt', 'Check this phone'); b.type = 'button'; b.disabled = push.busy; b.onclick = checkPhone; btns.appendChild(b);
+      if (TGP_INFO.admin) { b = el('button', 'alt', 'Alert status'); b.type = 'button'; b.disabled = push.busy; b.onclick = alertStatus; btns.appendChild(b); }
       b = el('button', 'alt', 'Turn off'); b.type = 'button'; b.disabled = push.busy; b.onclick = disablePush; btns.appendChild(b);
     } else if (s === 'off') {
       h.appendChild(document.createTextNode('Get notified on your phone'));
