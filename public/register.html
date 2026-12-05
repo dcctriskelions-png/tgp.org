@@ -255,6 +255,8 @@ textarea{resize:vertical;min-height:84px}
 .pn-ck:has(input:checked){border-color:var(--gold);background:var(--goldwash)}
 .pn-ck em{font-style:normal;color:var(--bad);font-weight:800}
 .pn-ck.pn-err{border-color:var(--bad);box-shadow:0 0 0 3px rgba(190,40,40,.18)}
+.req{color:#c0392b;font-weight:800;margin-left:2px}
+.fld-err{outline:2px solid #c0392b!important;outline-offset:2px;border-radius:6px}
 </style>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#111111">
@@ -290,13 +292,13 @@ textarea{resize:vertical;min-height:84px}
         <input type="text" id="middleName">
       </div>
       <div class="col">
-        <label>DATE OF BIRTH</label>
+        <label>DATE OF BIRTH <span class="req">*</span></label>
         <input type="date" id="dob">
       </div>
     </div>
     <div class="row">
       <div class="col">
-        <label>BLOOD TYPE</label>
+        <label>BLOOD TYPE <span class="req">*</span></label>
         <select id="bloodType">
           <option value="">-- SELECT --</option>
           <option>A+</option>
@@ -311,7 +313,7 @@ textarea{resize:vertical;min-height:84px}
         </select>
       </div>
       <div class="col">
-        <label>GENDER</label>
+        <label>GENDER <span class="req">*</span></label>
         <select id="gender">
           <option value="">-- SELECT --</option>
           <option>MALE</option>
@@ -420,22 +422,22 @@ textarea{resize:vertical;min-height:84px}
         <input type="text" id="ggDuringIR">
       </div>
     </div></section>
-    <section class="sec"><h2><span class="hb"><i class="ico ico-landmark"></i></span>CHAPTER / TAO / COUNCIL AFFILIATED</h2>
+    <section class="sec"><h2><span class="hb"><i class="ico ico-landmark"></i></span>CHAPTER / TAO / COUNCIL AFFILIATED <span class="req">*</span></h2>
     <div id="affContainer"></div>
     <button type="button" class="btn btn-add btn-ic ico-plus" onclick="addAffRow()">ADD AFFILIATION</button></section>
     <section class="sec"><h2><span class="hb"><i class="ico ico-medal"></i></span>POSITIONS HELD AND YEARS</h2>
     <div id="posContainer"></div>
     <button type="button" class="btn btn-add btn-ic ico-plus" onclick="addPosRow()">ADD POSITION</button></section>
-    <section class="sec"><h2><span class="hb"><i class="ico ico-camera"></i></span>PHOTO</h2>
+    <section class="sec"><h2><span class="hb"><i class="ico ico-camera"></i></span>PHOTO <span class="req">*</span></h2>
     <div>
       <input type="file" id="photoFile" accept="image/*" onchange="previewPhoto(this)">
       <img id="photoPreview" alt="Preview">
       <input type="hidden" id="photoUrl">
       <div id="photoMsg" class="message" style="margin:8px 0 0;"></div>
     </div></section>
-    <section class="sec"><h2><span class="hb"><i class="ico ico-briefcase"></i></span>EMPLOYMENT / SELF-EMPLOYMENT INFORMATION</h2>
+    <section class="sec"><h2><span class="hb"><i class="ico ico-briefcase"></i></span>EMPLOYMENT / SELF-EMPLOYMENT INFORMATION <span class="req">*</span></h2>
     <textarea id="employmentInfo" rows="3" style="width:100%;" placeholder="Employer/Business - Position"></textarea></section>
-    <section class="sec" id="privacySec"><h2><span class="hb"><i class="ico ico-clipboard"></i></span>PRIVACY NOTICE</h2>
+    <section class="sec" id="privacySec"><h2><span class="hb"><i class="ico ico-clipboard"></i></span>PRIVACY NOTICE <span class="req">*</span></h2>
     <p class="pn-lead">Please read this notice before you register. It explains how your personal information is handled under the <b>Data Privacy Act of 2012 (Republic Act No. 10173)</b>, its Implementing Rules and Regulations, and the issuances of the National Privacy Commission (NPC) of the Republic of the Philippines.</p>
     <div class="pn-box" id="pnBox" tabindex="0" role="region" aria-label="Privacy Notice">
       <h3>1. Who We Are</h3>
@@ -756,6 +758,25 @@ function saveRecord() {
     privacyConsent: true,
     privacyConsentAt: new Date().toISOString()
   };
+  // Required for every registrant: gender, blood type, date of birth, photo, employment, affiliated chapter(s)
+  const missing = [];
+  function need(ok, label, id) { if (!ok) missing.push({ label: label, id: id }); }
+  need(data.dob, 'DATE OF BIRTH', 'dob');
+  need(data.bloodType, 'BLOOD TYPE', 'bloodType');
+  need(data.gender, 'GENDER', 'gender');
+  need(String(aff.list || '').trim(), 'CHAPTER / TAO / COUNCIL AFFILIATED', 'affContainer');
+  need(data.photoUrl, 'PHOTO (choose and wait for "Photo ready to save")', 'photoFile');
+  need(data.employmentInfo, 'EMPLOYMENT / SELF-EMPLOYMENT INFORMATION (write "None" or "Unemployed" if you have no work)', 'employmentInfo');
+  Array.prototype.forEach.call(document.querySelectorAll('.fld-err'), function (n) { n.classList.remove('fld-err'); });
+  if (missing.length) {
+    missing.forEach(function (m) { const n = document.getElementById(m.id); if (n) n.classList.add('fld-err'); });
+    showMessage('PLEASE COMPLETE THESE REQUIRED FIELDS BEFORE YOU REGISTER: ' + missing.map(function (m) { return m.label; }).join('; ') + '.', 'error');
+    btn.disabled = false;
+    btn.textContent = label;
+    const first = document.getElementById(missing[0].id);
+    if (first && first.scrollIntoView) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
   const posErr = checkPositions();
   if (posErr) {
     showMessage(posErr, 'error');
