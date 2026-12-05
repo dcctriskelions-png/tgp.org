@@ -115,7 +115,7 @@ window.tgpAllChapters = function (fromServer) {
     bell.onclick = openPanel;
     fitDock(); window.addEventListener('resize', fitDock);
 
-    var toast = el('div'); toast.id = 'an-toast'; toast.onclick = openPanel; document.body.appendChild(toast);
+    var toast = el('div'); toast.id = 'an-toast'; toast.onclick = function () { if (watch.text && Date.now() < watch.until) { watch.text = ''; var p = document.querySelector('.nav[data-v="pending"]'); if (p) p.click(); updateIndicator(); } else openPanel(); }; document.body.appendChild(toast);
 
     var ov = el('div'); ov.id = 'an-ov'; ov.onclick = closePanel; document.body.appendChild(ov);
     var panel = el('div'); panel.id = 'an-panel'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Announcements');
@@ -146,9 +146,11 @@ window.tgpAllChapters = function (fromServer) {
     var tag = sub.endpoint + '|' + who, rec = {};
     try { rec = JSON.parse(lsGet(SYNC_KEY) || '{}'); } catch (e) {}
     lsSet(EP_KEY, sub.endpoint);
-    if (rec.t === tag && Date.now() - (rec.at || 0) < 864e5) return;
-    google.script.run.withSuccessHandler(function () { lsSet(SYNC_KEY, JSON.stringify({ t: tag, at: Date.now() })); })
-      .withFailureHandler(function () {}).pushSubscribe(TGP_TOKEN, sub.toJSON(), deviceName());
+    if (rec.t === tag && Date.now() - (rec.at || 0) < 108e5) return;      // re-confirm with the server every 3 hours
+    (function go(tries) {
+      google.script.run.withSuccessHandler(function (r) { if (r && r.success) lsSet(SYNC_KEY, JSON.stringify({ t: tag, at: Date.now() })); else if (tries < 3 && !(r && r.expired)) setTimeout(function () { go(tries + 1); }, 8000 + Math.random() * 12000); })
+        .withFailureHandler(function () { if (tries < 3) setTimeout(function () { go(tries + 1); }, 8000 + Math.random() * 12000); }).pushSubscribe(TGP_TOKEN, sub.toJSON(), deviceName());
+    })(1);
   }
   // If the admin changed the notification keys, this phone's registration no longer matches: renew it automatically.
   function keyMatches(sub, keyB64) {
@@ -184,9 +186,9 @@ window.tgpAllChapters = function (fromServer) {
       if (sub && Notification.permission === 'granted') { push.status = 'on'; silentSync(sub); }
       else {
         push.status = 'off';
-        if (!lsGet(ASKED_KEY) && !push.prompt) {                          // one gentle reminder, shown once per phone
-          lsSet(ASKED_KEY, '1'); push.prompt = true;
-          setTimeout(function () { push.prompt = false; updateIndicator(); }, 12000);
+        if (Date.now() - (Number(lsGet(ASKED_KEY)) || 0) > 864e5 && !push.prompt) {      // gentle reminder, once a day until notifications are on
+          lsSet(ASKED_KEY, String(Date.now())); push.prompt = true;
+          setTimeout(function () { push.prompt = false; updateIndicator(); }, 15000);
         }
       }
     }).catch(function () { push.status = 'off'; }).then(fin);
@@ -227,12 +229,26 @@ window.tgpAllChapters = function (fromServer) {
       return sub ? sub.unsubscribe() : 0;
     }).catch(function () {}).then(function () { push.note = 'Phone notifications are off.'; push.busy = false; swBadge(0); refreshPushState(function () { renderPushCard(); }); });
   }
+  var testWait = null;
   function testPush() {
     if (push.busy) return;
     push.busy = true; push.note = 'Sending a test...'; renderPushCard();
-    google.script.run.withSuccessHandler(function (r) {
-      push.busy = false; push.note = (r && r.success) ? 'Test sent. It should appear on this phone in a few seconds.' : ((r && r.message) || 'Could not send the test.'); renderPushCard();
-    }).withFailureHandler(function (e) { push.busy = false; push.note = (e && e.message) || 'Could not send the test.'; renderPushCard(); }).pushTest(TGP_TOKEN);
+    function stop(msg) { testWait = null; push.busy = false; push.note = msg; renderPushCard(); }
+    navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).catch(function () { return null; }).then(function (sub) {
+      var got = false; testWait = function () { got = true; };
+      // this phone sends its own registration along, so the test also repairs a registration that was lost on the server
+      google.script.run.withSuccessHandler(function (r) {
+        if (!r || !r.success) return stop(r && r.expired ? 'Your session expired. Please log in again.' : ((r && r.message) || 'Could not send the test.'));
+        push.note = 'Test sent' + (r.phones > 1 ? ' to ' + r.phones + ' of your phones' : '') + '. Waiting for it to arrive on this phone...'; renderPushCard();
+        var tries = 0;
+        (function wait() {
+          if (got) { if (sub) lsSet(SYNC_KEY, JSON.stringify({ t: sub.endpoint + '|' + who, at: Date.now() })); return stop('Test received on this phone. Notifications are working.'); }
+          if (++tries > 15) return stop('The server delivered the test, but this phone has not shown it yet.' + (r.phones > 1 ? ' (You have ' + r.phones + ' phones registered, it may have gone to another one.)' : '') + '\nPress "Check this phone" to see what is blocking it.');
+          setTimeout(wait, 1000);
+        })();
+      }).withFailureHandler(function (e) { stop((e && e.message) || 'Could not reach the server. Check your connection.'); })
+        .pushTest(TGP_TOKEN, sub ? sub.toJSON() : null, deviceName());
+    });
   }
   // Finds out why a notification does not appear: old app version, missing registration, or phone settings.
   function checkPhone() {
@@ -294,12 +310,56 @@ window.tgpAllChapters = function (fromServer) {
   }
   function onSwMessage(e) {
     var d = e.data || {};
-    if (d.type === 'tgp-push') { load(true, function () { if (open && !typing()) render(); updateIndicator(); }); }
+    if (d.type === 'tgp-push') {
+      if (d.kind === 'test' && testWait) testWait();
+      if (d.kind === 'pending') checkPending();                       // a registration just came in: look right now
+      else if (d.kind !== 'test') load(true, function () { if (open && !typing()) render(); updateIndicator(); });
+    }
     else if (d.type === 'tgp-open') handleOpen(d.hash);
   }
   function onLogoutPush() {                                              // this phone should stop receiving this person's notifications
     var ep = lsGet(EP_KEY);
     if (ep) { google.script.run.withSuccessHandler(function () {}).withFailureHandler(function () {}).pushUnsubscribe(TGP_TOKEN, ep); lsSet(SYNC_KEY, ''); lsSet(EP_KEY, ''); }
+  }
+
+  // ---------- admin: live new-registration alert ----------
+  // While the Dashboard is open the page asks the server every 10 seconds who is waiting for a Member ID.
+  // A new person: the Pending badge and list update by themselves, a banner appears, the phone beeps and vibrates.
+  var watch = { busy: false, text: '', until: 0, last: null, seenKey: 'tgp_pend_seen_admin' };
+  function beep() {
+    try {
+      var C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+      var a = new C(), o = a.createOscillator(), g = a.createGain(); o.type = 'sine'; o.frequency.value = 880;
+      g.gain.setValueAtTime(0.0001, a.currentTime); g.gain.exponentialRampToValueAtTime(0.25, a.currentTime + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + 0.7);
+      o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + 0.75); setTimeout(function () { try { a.close(); } catch (e) {} }, 1000);
+    } catch (e) {}
+  }
+  function checkPending() {
+    if (!TGP_INFO.admin || watch.busy || !$('pcount')) return;
+    watch.busy = true;
+    google.script.run.withSuccessHandler(function (r) {
+      watch.busy = false;
+      if (!r || !r.success) return;
+      var cur = {}, names = {}; (r.rows || []).forEach(function (x) { cur[x.r] = 1; names[x.r] = x.n; });
+      var key = Object.keys(cur).sort().join(',');
+      var badge = $('pcount'); if (badge && badge.textContent !== String(r.count)) badge.textContent = String(r.count);
+      var known = null; try { var raw = localStorage.getItem(watch.seenKey); if (raw !== null) known = JSON.parse(raw); } catch (e) {}
+      var fresh = known === null ? [] : Object.keys(cur).filter(function (k) { return known.indexOf(Number(k)) === -1; });
+      try { localStorage.setItem(watch.seenKey, JSON.stringify(Object.keys(cur).map(Number))); } catch (e) {}
+      if (key !== watch.last) { watch.last = key; if (typeof window.loadPending === 'function') window.loadPending(true); }    // the list changes by itself
+      if (fresh.length) {
+        watch.text = fresh.length === 1 ? names[fresh[0]] : fresh.length + ' new applicants';
+        watch.until = Date.now() + 120000; setTimeout(updateIndicator, 120500);
+        beep(); try { if (navigator.vibrate) navigator.vibrate([250, 100, 250]); } catch (e) {}
+        updateIndicator();
+      }
+    }).withFailureHandler(function () { watch.busy = false; }).getPendingCount(TGP_TOKEN);
+  }
+  function startWatch() {
+    if (!TGP_INFO.admin) return;
+    setTimeout(checkPending, 1500);
+    setInterval(function () { if (!document.hidden) checkPending(); }, 10000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) checkPending(); });
   }
 
   // ---------- indicator ----------
@@ -308,7 +368,10 @@ window.tgpAllChapters = function (fromServer) {
     badge.style.display = n ? '' : 'none'; badge.textContent = n > 9 ? '9+' : String(n);
     var urgent = unread().filter(function (x) { return x.urgent; });
     bell.classList.toggle('ring', n > 0);
-    if (!open && urgent.length) {
+    if (!open && watch.text && Date.now() < watch.until) {
+      toast.innerHTML = ''; toast.appendChild(el('b', '', 'New registration: ')); toast.appendChild(document.createTextNode(watch.text + ' \u2014 tap to review'));
+      toast.className = ''; toast.style.display = 'block';
+    } else if (!open && urgent.length) {
       toast.innerHTML = ''; var b = el('b', '', 'Urgent: '); toast.appendChild(b); toast.appendChild(document.createTextNode(urgent[0].title + ' \u2014 tap to read'));
       toast.className = ''; toast.style.display = 'block';
     } else if (!open && push.prompt) {
@@ -446,6 +509,7 @@ window.tgpAllChapters = function (fromServer) {
     if (location.hash) setTimeout(function () { handleOpen(location.hash); }, 500);   // opened from a phone notification
     setInterval(function () { if (!document.hidden) load(true); }, POLL_MS);
     document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - lastLoad > 30000) load(true); });
+    startWatch();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
