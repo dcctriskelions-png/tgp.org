@@ -2,7 +2,7 @@
    It never touches requests to Apps Script (member data always comes live from the server)
    and never stores pages whose address contains a login token. */
 importScripts('/push-sw.js');
-var CACHE = 'tgp-v6';
+var CACHE = 'tgp-v7';
 var SHELL = ['/offline.html', '/splash.html', '/icons/icon-192.png', '/icons/icon-512.png', '/favicon.ico', '/gas-shim.js', '/session.js'];
 
 self.addEventListener('install', function (e) {
@@ -18,7 +18,7 @@ self.addEventListener('fetch', function (e) {
   if (req.method !== 'GET' || url.origin !== location.origin) return;       // Apps Script, CDNs, POSTs: not ours
   var cacheable = url.search.indexOf('token') === -1;
   e.respondWith(
-    fetch(req).then(function (res) {
+    fetch(req.destination === 'script' ? new Request(req, { cache: 'no-cache' }) : req).then(function (res) {   /* scripts are always re-checked, so members get new announce.js right away */
       if (cacheable && res.ok && !res.redirected) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); }
       return res;
     }).catch(function () {
