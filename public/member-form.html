@@ -240,6 +240,19 @@ textarea{resize:vertical;min-height:84px}
 .qr-links p{flex-basis:100%;margin:0}
 .qr-url-text{font:11px Consolas,monospace;color:var(--g600);word-break:break-all}
 
+/* ---- Privacy Notice (Data Privacy Act of 2012, RA 10173) ---- */
+.pn-lead{margin:0 0 12px;font-size:13.5px;line-height:1.6;color:var(--g700)}
+.pn-box{max-height:320px;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--g300);border-radius:var(--rs);background:#fbfbf9;padding:6px 16px 10px;font-size:13px;line-height:1.65;color:var(--ink);-webkit-overflow-scrolling:touch}
+.pn-box:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(212,175,55,.26)}
+.pn-box h3{margin:14px 0 4px;font:800 12.5px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--golddk2)}
+.pn-box p{margin:0 0 6px}.pn-box ul{margin:2px 0 6px;padding-left:20px}.pn-box li{margin:0 0 3px}
+.pn-fill{background:#fff3b0;border-radius:4px;padding:0 4px;font-weight:700}
+.pn-hint{margin:6px 0 12px;font-size:11.5px;color:var(--g500)}
+.pn-ck{display:flex!important;align-items:flex-start;gap:12px;margin:0 0 14px!important;padding:13px 14px;border:1.5px solid var(--g300);border-radius:var(--rs);background:#fff;text-transform:none!important;letter-spacing:0!important;font:600 13.5px/1.55 var(--font)!important;color:var(--ink)!important;cursor:pointer;transition:border-color .15s,box-shadow .15s,background .15s}
+.pn-ck input{width:22px!important;height:22px;flex:none;margin:1px 0 0;padding:0;accent-color:var(--golddk);cursor:pointer}
+.pn-ck:has(input:checked){border-color:var(--gold);background:var(--goldwash)}
+.pn-ck em{font-style:normal;color:var(--bad);font-weight:800}
+.pn-ck.pn-err{border-color:var(--bad);box-shadow:0 0 0 3px rgba(190,40,40,.18)}
 </style>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#111111">
@@ -451,6 +464,87 @@ textarea{resize:vertical;min-height:84px}
         <a class="btn dark btn-ic ico-login" href="MemberLogin.html" target="_top">MEMBER LOG-IN</a>
       </div>
     </div>
+    <section class="sec" id="privacySec" style="display:none"><h2><span class="hb"><i class="ico ico-clipboard"></i></span>PRIVACY NOTICE</h2>
+    <p class="pn-lead">Please read this notice before you save your changes. It explains how your personal information is handled under the <b>Data Privacy Act of 2012 (Republic Act No. 10173)</b>, its Implementing Rules and Regulations, and the issuances of the National Privacy Commission (NPC) of the Republic of the Philippines.</p>
+    <div class="pn-box" id="pnBox" tabindex="0" role="region" aria-label="Privacy Notice">
+      <h3>1. Who We Are</h3>
+      <p><b>Tau Gamma Phi &amp; Tau Gamma Sigma &mdash; Dipolog City Council</b> (the &ldquo;Council&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;) runs this Membership Database System. We are the <b>Personal Information Controller</b> of the information you submit here. This notice covers this registration form, your member profile, and the member pages of this website and app.</p>
+
+      <h3>2. What We Collect</h3>
+      <ul>
+        <li><b>Identity and contact details:</b> full name, gender, date of birth, civil status, blood type, mobile number, e-mail address and complete address (province, city/municipality, house/block/lot, street, barangay, ZIP code).</li>
+        <li><b>Fraternal / sororal information:</b> Alexis / Lady Alexis name, batch name, chapter initiated (or root chapter), date initiated, and the GLT, MWW, Chairman and Governor General during your initiation.</li>
+        <li><b>Membership records:</b> chapters / TAOs / councils you are affiliated with, the chapters where you are active, positions held and years, and your Member ID number once issued.</li>
+        <li><b>Photo</b> and <b>employment / self-employment information</b>.</li>
+        <li><b>Activity records:</b> attendance (Time In / Time Out) and messages you send through the app.</li>
+        <li><b>Technical data:</b> login and session information needed to keep your account secure and, if you turn on phone notifications, the notification address of your device.</li>
+      </ul>
+      <p>Some of this is <b>sensitive personal information</b> under Section 3(l) of the Act (for example date of birth, civil status and blood type). We process it only with your consent. Please give only true and accurate information about yourself.</p>
+
+      <h3>3. Why We Use It</h3>
+      <ul>
+        <li>To process your registration, confirm that you are a genuine member, and avoid duplicate records.</li>
+        <li>To issue your Member ID number and, when you apply, your Member ID card and Certificate of Legitimacy.</li>
+        <li>To send you your Member ID number and other official messages by e-mail, and announcements, chapter messages and activity reminders (including phone notifications if you turn them on).</li>
+        <li>To keep the membership lists, officer records, attendance and activity records of the Council and its chapters.</li>
+        <li>To prepare reports and statistics for the Council, and to keep the system secure and comply with the law.</li>
+      </ul>
+      <p>We use your information only for these purposes and for nothing incompatible with them. <b>We do not sell your information and we do not use it for advertising.</b> Our legal basis is your consent (Section 12(a) and, for sensitive personal information, Section 13(a) of the Act) and our legitimate interest in keeping accurate and secure membership records.</p>
+
+      <h3>4. Who Can See It</h3>
+      <ul>
+        <li><b>Council administrators and authorized officers</b> who process registrations and keep the records can see your full record.</li>
+        <li><b>Other members:</b> members of a chapter where you are active can see only your name (last, first, middle) in that chapter&rsquo;s members list. Names and positions of Council and chapter officers appear on the About Us page.</li>
+        <li><b>Verification:</b> when your Member ID or QR code is scanned, a verification page shows your membership details so others can confirm you are a genuine member.</li>
+        <li><b>Service providers</b> that host and store the system on our behalf (such as Google and Cloudflare) process data under their own security commitments, and may store it on servers outside the Philippines.</li>
+        <li><b>Government agencies, courts or law enforcement</b>, only when the law, a court order or the NPC requires it.</li>
+      </ul>
+      <p>We do not share your information with anyone else without your consent.</p>
+
+      <h3>5. How Long We Keep It</h3>
+      <p>We keep your information for as long as you are a member and as long as it is needed for the Council&rsquo;s membership, historical and audit records. Registrations that are never completed or approved may be deleted after a reasonable time. When information is no longer needed, or when you validly ask for its erasure and no legal or record-keeping reason requires us to keep it, we delete or anonymize it securely.</p>
+
+      <h3>6. How We Protect It</h3>
+      <ul>
+        <li>Records can be opened only after login, with separate access for administrators and members, and login sessions expire automatically.</li>
+        <li>Updating a member profile requires your Member ID and verification details.</li>
+        <li>Data travels over an encrypted (HTTPS) connection and is kept in access-controlled accounts of our service providers, which apply their own security safeguards.</li>
+        <li>Only authorized officers handle records, and they are bound to keep them confidential.</li>
+        <li>If a personal data breach that is likely to cause serious harm happens, we will notify you and the NPC within the period required by NPC rules (72 hours from knowledge of the breach).</li>
+      </ul>
+      <p>Please also keep your Member ID and your device secure.</p>
+
+      <h3>7. Your Rights</h3>
+      <p>Under Section 16 of the Data Privacy Act you have the right to:</p>
+      <ul>
+        <li><b>be informed</b> about how your information is processed;</li>
+        <li><b>access</b> your information;</li>
+        <li><b>object</b> to processing, and <b>withdraw your consent</b>;</li>
+        <li><b>correct</b> inaccurate information (you can also update your profile through <i>Edit Your Member Profile</i>);</li>
+        <li>ask for the <b>erasure or blocking</b> of your information;</li>
+        <li>ask for a copy of your information (<b>data portability</b>);</li>
+        <li>claim <b>damages</b> for inaccurate, incomplete, outdated, false, unlawfully obtained or unauthorized use of your information; and</li>
+        <li><b>file a complaint</b> with the National Privacy Commission (<b>www.privacy.gov.ph</b>).</li>
+      </ul>
+      <p>If you withdraw your consent or ask for erasure, we may no longer be able to keep your membership record or provide member services.</p>
+
+      <h3>8. Contact Us</h3>
+      <p>To use your rights, ask a question or report a concern, contact the Council&rsquo;s Data Protection Officer:</p>
+      <ul>
+        <li><b>Name:</b> <span class="pn-fill">[DATA PROTECTION OFFICER&rsquo;S NAME]</span></li>
+        <li><b>E-mail:</b> <span class="pn-fill">[OFFICIAL E-MAIL ADDRESS]</span></li>
+        <li><b>Mobile:</b> <span class="pn-fill">[CONTACT NUMBER]</span></li>
+        <li><b>Office:</b> Tau Gamma Phi &amp; Tau Gamma Sigma &mdash; Dipolog City Council, Dipolog City</li>
+      </ul>
+      <p>You may also contact the National Privacy Commission at <b>www.privacy.gov.ph</b>.</p>
+
+      <h3>9. Change To This Notice</h3>
+      <p>We may update this notice from time to time, for example when the law or the way the Council works changes. The latest version is always shown on this page with its date, and we will inform members through an announcement when a change is significant.</p>
+      <p><b>Last updated:</b> December 2026</p>
+    </div>
+    <div class="pn-hint">Scroll the box above to read the whole notice.</div>
+    <label class="pn-ck" id="privacyLabel" for="privacyAgree"><input type="checkbox" id="privacyAgree"><span>I have <b>read and understood the Privacy Notice</b>, and I consent to the collection and processing of my personal information, including sensitive personal information, as described in it, in accordance with the Data Privacy Act of 2012 (Republic Act No. 10173). <em>(Required)</em></span></label>
+    </section>
     <button class="btn btn-primary btn-ic ico-save" id="saveBtn" onclick="saveRecord()">SAVE NEW MEMBER</button>
   </div>
 <div class="foot">&copy; 2026 Tau Gamma Phi &amp; Tau Gamma Sigma &mdash; Dipolog City Council. All Rights Reserved.</div>
@@ -477,6 +571,7 @@ function setFormMode(mode) {
 }
 function initPage() {
   if (!EDIT_MODE) { setFormMode('new'); return; }
+  document.getElementById('privacySec').style.display = '';          // Privacy Notice is shown when a member edits his / her profile
   document.getElementById('qrcodeSection').style.display = 'none';
   document.getElementById('searchId').value = EDIT_MEMBER_ID;
   setFormMode('view');
@@ -768,6 +863,16 @@ function searchMember() {
   }).withFailureHandler(err => showMessage('SEARCH ERROR: '+(err.message||'FAILED'),'error')).searchMember(id);
 }
 function saveRecord() {
+  if (EDIT_MODE) {
+    const privacy = document.getElementById('privacyAgree');
+    if (!privacy.checked) {                                   // Data Privacy Act: consent first
+      const pl = document.getElementById('privacyLabel');
+      pl.classList.add('pn-err');
+      showMessage('PLEASE READ THE PRIVACY NOTICE AND TICK THE CHECK BOX BEFORE YOU SAVE YOUR CHANGES.', 'error');
+      setTimeout(function () { pl.scrollIntoView({ behavior: 'smooth', block: 'center' }); privacy.focus({ preventScroll: true }); }, 350);
+      return;
+    }
+  }
   const btn = document.getElementById('saveBtn');
   btn.disabled = true;
   btn.textContent = EDIT_MODE ? 'UPDATING PROFILE...' : 'SAVING...';
@@ -775,6 +880,8 @@ function saveRecord() {
   const data = {
     memberId: document.getElementById('memberId').value.trim(),
     editToken: EDIT_TOKEN,
+    privacyConsent: EDIT_MODE ? true : undefined,
+    privacyConsentAt: EDIT_MODE ? new Date().toISOString() : undefined,
     lastName: document.getElementById('lastName').value.trim(),
     firstName: document.getElementById('firstName').value.trim(),
     middleName: document.getElementById('middleName').value.trim(),
@@ -908,6 +1015,7 @@ document.getElementById('chapterInitiated').addEventListener('change', syncAffFi
 document.getElementById('chapterInitiated').addEventListener('change', syncRootOutside);
 syncRootOutside();
 syncAffFirstRow();
+document.getElementById('privacyAgree').addEventListener('change', function () { if (this.checked) document.getElementById('privacyLabel').classList.remove('pn-err'); });
 </script>
 </body>
 </html>
