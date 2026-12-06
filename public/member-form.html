@@ -232,6 +232,9 @@ textarea{resize:vertical;min-height:84px}
 #photoPreview{max-width:130px;max-height:130px;border-radius:12px;border:3px solid var(--gold);margin-top:10px;display:none}
 /* ---- QR card ---- */
 #qrcodeSection{text-align:center;margin:6px 0 14px;padding:24px 16px;background:linear-gradient(180deg,var(--goldwash),#fff);border:1px solid #ecd98a;border-radius:var(--r);display:none;box-shadow:var(--sh2)}
+#qrcodeSection:focus{outline:none}
+.edited-note{margin-top:10px;padding:10px 12px;background:#fff;border:1px solid #bbf7d0;border-left:4px solid var(--ok);color:#14532d;font-size:13px;font-weight:700;line-height:1.5;text-align:left;text-transform:none}
+.edited-note b{font-weight:800;letter-spacing:.04em}
 #qrcodeSection h3{display:flex;align-items:center;justify-content:center;gap:9px;font:800 16px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--ok)}
 #qrcodeSection h3::before{content:"";width:1.3em;height:1.3em;background:currentColor;-webkit-mask:var(--chk) center/contain no-repeat;mask:var(--chk) center/contain no-repeat}
 #qrcodeSection p{margin:8px 0 0;font-size:13.5px;color:var(--g700)}
@@ -457,7 +460,7 @@ textarea{resize:vertical;min-height:84px}
     </div></section>
     <section class="sec"><h2><span class="hb"><i class="ico ico-briefcase"></i></span>EMPLOYMENT / SELF-EMPLOYMENT INFORMATION</h2>
     <textarea id="employmentInfo" rows="3" style="width:100%;" placeholder="Employer/Business - Position"></textarea></section>
-    <div id="qrcodeSection">
+    <div id="qrcodeSection" tabindex="-1">
       <h3>SAVED SUCCESSFULLY</h3>
       <p>Member ID: <strong id="dispId"></strong></p>
       <img id="qrImgPrimary" class="qr-img" alt="QR Code">
@@ -596,6 +599,7 @@ function initPage() {
     populateMemberForm(EDIT_ROW);
     EDIT_HAD_ID = !!String(EDIT_ROW[0] || '').trim();
     setFormMode('edit');
+    setTimeout(function () { try { EDIT_SNAP = formSnapshot(); } catch (e) { EDIT_SNAP = null; } }, 700);       // baseline for "fields you edited"
     showMessage('Identity verified. Your existing details are loaded. Edit only what needs changing.', 'success');
   }).withFailureHandler(function (err) {
     showMessage('Could not load your details: ' + ((err && err.message) || 'server error'), 'error');
@@ -874,6 +878,41 @@ function searchMember() {
     }
   }).withFailureHandler(err => showMessage('SEARCH ERROR: '+(err.message||'FAILED'),'error')).searchMember(id);
 }
+/* ---------- which fields were edited (shown after saving) ---------- */
+var EDIT_SNAP = null;
+function formSnapshot() {
+  function v(id) { return String(document.getElementById(id).value || '').replace(/\s+/g, ' ').trim().toUpperCase(); }
+  var aff = collectAff();
+  return {
+    'LAST NAME': v('lastName'), 'FIRST NAME': v('firstName'), 'MIDDLE NAME': v('middleName'), 'GENDER': v('gender'), 'DATE OF BIRTH': v('dob'), 'CIVIL STATUS': v('civilStatus'),
+    'BLOOD TYPE': v('bloodType'), 'MOBILE': v('mobile'), 'EMAIL': v('email'), 'COMPLETE ADDRESS': String(addrValue() || '').toUpperCase(),
+    'ALEXIS NAME': v('alexisName'), 'BATCH NAME': v('batchName'), 'CHAPTER INITIATED': String(chapterInitiatedValue() || '').toUpperCase(), 'DATE INITIATED': v('dateInitiated'),
+    'GLT DURING IR': v('gltDuringIR'), 'MWW DURING IR': v('mwwDuringIR'), 'CHAIRMAN DURING IR': v('chairmanDuringIR'), 'GG DURING IR': v('ggDuringIR'),
+    'POSITIONS HELD': String(collectPositions() || '').toUpperCase(), 'PHOTO': String(document.getElementById('photoUrl').value || ''),
+    'EMPLOYMENT / SELF-EMPLOYMENT': v('employmentInfo'), 'CHAPTER / TAO / COUNCIL AFFILIATED': String(aff.list || '').toUpperCase(), 'ACTIVE CHAPTERS': String(aff.active || '').toUpperCase()
+  };
+}
+function editedFields(before, after) {
+  if (!before) return null;
+  return Object.keys(after).filter(function (k) { return String(before[k] == null ? '' : before[k]) !== String(after[k]); });
+}
+// After saving: 1) the QR code is brought into view and focused, 2) after about 2.5 seconds the page returns to the
+// "PROFILE UPDATED" label at the top and lists the fields that were edited.
+function showSavedFlow(changed) {
+  var qr = document.getElementById('qrcodeSection');
+  setTimeout(function () { try { qr.scrollIntoView({ behavior: 'smooth', block: 'center' }); qr.focus({ preventScroll: true }); } catch (e) {} }, 250);
+  setTimeout(function () {
+    var box = document.getElementById('msg'); if (!box) return;
+    var old = box.querySelector('.edited-note'); if (old) old.remove();
+    var note = document.createElement('div'); note.className = 'edited-note';
+    var b = document.createElement('b');
+    if (changed === null) { b.textContent = 'Your changes were saved.'; note.appendChild(b); }
+    else if (!changed.length) { b.textContent = 'No fields were changed.'; note.appendChild(b); }
+    else { b.textContent = 'FIELDS YOU EDITED (' + changed.length + '): '; note.appendChild(b); note.appendChild(document.createTextNode(changed.join(', '))); }
+    box.appendChild(note);
+    try { box.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+  }, 2750);
+}
 function saveRecord() {
   const addrErr = addrError();
   if (addrErr) { showMessage(addrErr, 'error'); return; }
@@ -890,6 +929,7 @@ function saveRecord() {
   const btn = document.getElementById('saveBtn');
   btn.disabled = true;
   btn.textContent = EDIT_MODE ? 'UPDATING PROFILE...' : 'SAVING...';
+  const snapNow = EDIT_MODE ? formSnapshot() : null, changedNow = EDIT_MODE ? editedFields(EDIT_SNAP, snapNow) : null;
   const aff = collectAff();
   const data = {
     memberId: document.getElementById('memberId').value.trim(),
@@ -976,6 +1016,8 @@ function saveRecord() {
         return;
       }
       showMessage('PROFILE UPDATED — ID: ' + r.memberId, 'success');
+      EDIT_SNAP = snapNow;                                         // the next save compares with what was just saved
+      showSavedFlow(changedNow);
       if (EDIT_MODE) { document.getElementById('memberId').readOnly = true; EDIT_HAD_ID = true; }
       document.getElementById('dispId').textContent = r.memberId;
       document.getElementById('profileUrlDisplay').textContent = r.profileUrl;
