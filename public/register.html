@@ -257,6 +257,13 @@ textarea{resize:vertical;min-height:84px}
 .pn-ck.pn-err{border-color:var(--bad);box-shadow:0 0 0 3px rgba(190,40,40,.18)}
 .req{color:#c0392b;font-weight:800;margin-left:2px}
 .fld-err{outline:2px solid #c0392b!important;outline-offset:2px;border-radius:6px}
+.emailwrap{position:relative}.emailwrap input{padding-right:44px}
+.emark{position:absolute;right:11px;top:50%;transform:translateY(-50%);width:24px;height:24px;border-radius:50%;display:none;align-items:center;justify-content:center;color:#fff;font:800 15px/1 Arial,sans-serif}
+.emark.ok{display:flex;background:#16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.18)}.emark.bad{display:flex;background:#dc2626}
+.emark.wait{display:flex;background:transparent;border:3px solid #d9d9d9;border-top-color:#d4af37;animation:emspin .7s linear infinite}
+@keyframes emspin{to{transform:translateY(-50%) rotate(360deg)}}
+#emailHint{display:block;margin-top:6px;font-size:13px;font-weight:700;line-height:1.4;min-height:0}
+#emailHint button{margin-left:6px;padding:3px 10px;border:1.5px solid #8a6d10;background:#fff8dc;color:#6b5600;font:800 12px Arial,sans-serif;cursor:pointer;border-radius:4px}
 </style>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#111111">
@@ -341,7 +348,8 @@ textarea{resize:vertical;min-height:84px}
     <div class="row">
       <div class="col">
         <label>EMAIL *</label>
-        <input type="email" id="email" required placeholder="name@example.com">
+        <div class="emailwrap"><input type="email" id="email" required placeholder="name@example.com" autocomplete="email"><span class="emark" id="emailMark" aria-hidden="true"></span></div>
+        <span id="emailHint" role="status" aria-live="polite"></span>
       </div>
     </div>
     <div class="row">
@@ -663,6 +671,7 @@ function resetForm(keepMessage) {
   document.getElementById('photoPreview').style.display = 'none';
   document.getElementById('photoPreview').removeAttribute('src');
   addrSync();
+  emailShow('', ''); EM.value = '';
   document.getElementById('photoUrl').value = '';
   document.getElementById('photoMsg').className = 'message';
   if (keepMessage !== true) document.getElementById('msg').className = 'message';
@@ -728,6 +737,42 @@ function previewPhoto(input) {
   reader.readAsDataURL(file);
 }
 
+/* ---------- E-mail check the moment the box is finished: format, common typos, and the domain must exist ---------- */
+var EM = { state: '', value: '' };                         // state: '' | 'wait' | 'ok' | 'bad'
+var EMAIL_TYPOS = { 'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gamil.com': 'gmail.com', 'gmail.con': 'gmail.com', 'gmail.co': 'gmail.com', 'gmail.cm': 'gmail.com', 'gmaill.com': 'gmail.com', 'gnail.com': 'gmail.com', 'gmail.comm': 'gmail.com', 'gmail.om': 'gmail.com',
+  'yahooo.com': 'yahoo.com', 'yaho.com': 'yahoo.com', 'yahoo.con': 'yahoo.com', 'yahoo.cm': 'yahoo.com', 'yhoo.com': 'yahoo.com', 'hotmial.com': 'hotmail.com', 'hotmail.con': 'hotmail.com', 'hotmal.com': 'hotmail.com', 'outlok.com': 'outlook.com', 'outlook.con': 'outlook.com', 'icloud.con': 'icloud.com' };
+function emailLocalCheck(v) {
+  if (!/^[A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(v) || v.indexOf('..') !== -1) return { msg: 'This does not look like a valid e-mail address (example: name@gmail.com).' };
+  var p = v.split('@'), fix = EMAIL_TYPOS[p[1].toLowerCase()];
+  if (fix) return { msg: 'Did you mean ' + p[0] + '@' + fix + ' ?', fix: p[0] + '@' + fix };
+  return null;
+}
+function emailShow(state, text, fix) {
+  EM.state = state;
+  var mk = document.getElementById('emailMark'), hint = document.getElementById('emailHint');
+  mk.className = 'emark' + (state ? ' ' + state : ''); mk.textContent = state === 'ok' ? '\u2713' : state === 'bad' ? '\u2715' : '';
+  hint.style.color = state === 'ok' ? '#166534' : state === 'bad' ? '#991b1b' : '#444';
+  hint.textContent = text || '';
+  if (fix) { var b = document.createElement('button'); b.type = 'button'; b.textContent = 'USE ' + fix; b.onclick = function () { document.getElementById('email').value = fix; emailCheck(); }; hint.appendChild(b); }
+}
+function emailCheck() {
+  var inp = document.getElementById('email'), v = inp.value.trim();
+  EM.value = v;
+  if (!v) return emailShow('', '');
+  var bad = emailLocalCheck(v);
+  if (bad) return emailShow('bad', bad.msg, bad.fix);
+  emailShow('wait', 'Checking your e-mail address...');
+  google.script.run.withSuccessHandler(function (r) {
+    if (document.getElementById('email').value.trim() !== v) return;           // the box changed meanwhile: ignore this answer
+    if (r && r.success && r.ok) emailShow('ok', 'E-mail looks correct.');
+    else emailShow('bad', (r && r.message) || 'This e-mail address could not be checked. Please review it.');
+  }).withFailureHandler(function () {
+    if (document.getElementById('email').value.trim() !== v) return;
+    emailShow('ok', 'E-mail format is correct. (Could not reach the server to check the domain.)');   // do not block registrants on a network hiccup
+  }).checkEmailAddress(v);
+}
+document.getElementById('email').addEventListener('blur', emailCheck);
+document.getElementById('email').addEventListener('input', function () { if (EM.state) emailShow('', ''); });
 function saveRecord() {
   const addrErr = addrError();
   if (addrErr) { showMessage(addrErr, 'error'); return; }
@@ -827,8 +872,11 @@ function saveRecord() {
     return;
   }
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
-    showMessage('ENTER A VALID EMAIL ADDRESS (e.g. name@example.com).', 'error');
+  const emailBad = emailLocalCheck(data.email);
+  if (emailBad || EM.state === 'bad' || EM.value !== data.email) {
+    if (!emailBad && EM.value !== data.email) emailCheck();
+    showMessage('EMAIL: ' + (emailBad ? emailBad.msg : EM.state === 'bad' ? 'PLEASE CORRECT YOUR E-MAIL ADDRESS (SEE THE MESSAGE UNDER THE EMAIL BOX).' : 'CHECKING YOUR E-MAIL ADDRESS. PLEASE PRESS REGISTER AGAIN IN A MOMENT.').toUpperCase(), 'error');
+    document.getElementById('email').scrollIntoView({ behavior: 'smooth', block: 'center' });
     btn.disabled = false;
     btn.textContent = label;
     return;
