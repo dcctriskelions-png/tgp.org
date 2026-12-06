@@ -53,10 +53,11 @@ h1 span{display:block;margin-top:8px;font-size:.82rem;letter-spacing:.2em;font-w
 .register-btn:active{transform:translateY(4px);animation:none;box-shadow:0 2px 0 #6e4f06,0 4px 12px rgba(0,0,0,.5),inset 0 1px 1px rgba(255,255,255,.8)}
 .register-btn:focus-visible{outline:3px solid rgba(246,231,173,.7);outline-offset:3px}
 
-.status-wrap{margin-top:20px}
-.status-link{display:inline-block;padding:11px 28px;border-radius:999px;border:1.5px solid rgba(212,175,55,.75);background:rgba(212,175,55,.08);color:var(--gold2);
- font:800 .8rem var(--font);letter-spacing:.16em;text-decoration:none;text-transform:uppercase;transition:background .2s,color .2s,transform .15s,border-color .2s;-webkit-tap-highlight-color:transparent}
-.status-link:hover{background:rgba(212,175,55,.22);border-color:var(--gold2);color:#fff1b8;transform:translateY(-2px)}
+.status-wrap{margin-top:14px}
+.status-link{display:block;width:min(100%,360px);margin:0 auto;padding:14px 18px;border-radius:0;border:2px solid var(--gold2);background:rgba(212,175,55,.08);color:var(--gold2);text-align:center;line-height:1.4;
+ font:800 .78rem var(--font);letter-spacing:.12em;text-decoration:none;text-transform:uppercase;box-shadow:inset 0 0 0 1px rgba(0,0,0,.55);transition:background .2s,color .2s,transform .15s,border-color .2s;-webkit-tap-highlight-color:transparent}
+.status-link:hover{background:var(--gold2);border-color:var(--gold2);color:#111;transform:translateY(-2px)}
+.status-link:active{transform:translateY(1px)}
 .status-link:focus-visible{outline:3px solid rgba(246,231,173,.7);outline-offset:3px}
 .note{margin:26px 0 0;font-size:.76rem;font-weight:600;line-height:1.6;letter-spacing:.06em;color:var(--g300);text-transform:uppercase}
 
@@ -85,6 +86,7 @@ h1 span{display:block;margin-top:8px;font-size:.82rem;letter-spacing:.2em;font-w
 
     <a class="register-btn" href="register.html">REGISTER NOW</a>
     <div class="status-wrap"><a class="status-link" href="status.html">CHECK APPLICATION STATUS</a></div>
+    <div class="status-wrap"><a class="status-link" href="Edit.html">EDIT YOUR MEMBER'S DATA</a></div>
     <div class="status-wrap"><a class="status-link" href="MemberLogin.html">Already Registered? Please Log-in to Member Dashboard</a></div>
 
     <p class="note">FOR INITIATED AND AFFILIATE MEMBERS OF TAU GAMMA PHI &amp; TAU GAMMA SIGMA - Dipolog City Council</p>
