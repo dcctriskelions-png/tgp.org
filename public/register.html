@@ -343,6 +343,13 @@ textarea{resize:vertical;min-height:84px}
         <label>EMAIL *</label>
         <input type="email" id="email" required placeholder="name@example.com">
       </div>
+    </div>
+    <div class="row">
+      <div class="col" style="flex:1 1 100%">
+        <label>COMPLETE ADDRESS</label>
+        <select id="addrSel"><option value="">-- SELECT --</option></select>
+        <input type="text" id="addrOutside" maxlength="200" aria-label="Complete address (living outside the province)" style="display:none;margin-top:8px">
+      </div>
     </div></section>
     <section class="sec"><h2><span class="hb"><i class="ico ico-bolt"></i></span>FRATERNAL / SORORAL INFORMATION</h2>
     <div class="row">
@@ -526,6 +533,7 @@ textarea{resize:vertical;min-height:84px}
 
 <script src="gas-shim.js"></script>
 <script src="aff-chapters.js"></script>
+<script src="zdn-address.js"></script>
 <script>
 function showMessage(text, type) {
   const box = document.getElementById('msg');
@@ -652,6 +660,7 @@ function resetForm(keepMessage) {
   });
   document.getElementById('photoPreview').style.display = 'none';
   document.getElementById('photoPreview').removeAttribute('src');
+  addrSync();
   document.getElementById('photoUrl').value = '';
   document.getElementById('photoMsg').className = 'message';
   if (keepMessage !== true) document.getElementById('msg').className = 'message';
@@ -718,6 +727,8 @@ function previewPhoto(input) {
 }
 
 function saveRecord() {
+  const addrErr = addrError();
+  if (addrErr) { showMessage(addrErr, 'error'); return; }
   const privacy = document.getElementById('privacyAgree');
   if (!privacy.checked) {                                   // Data Privacy Act: consent first
     const pl = document.getElementById('privacyLabel');
@@ -753,6 +764,7 @@ function saveRecord() {
     positionHeld: collectPositions(),
     photoUrl: document.getElementById('photoUrl').value,
     employmentInfo: document.getElementById('employmentInfo').value.trim(),
+    fullAddress: addrValue(),
     chapterAffiliated: aff.list,
     activeChapters: aff.active,
     privacyConsent: true,
