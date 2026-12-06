@@ -358,7 +358,9 @@ textarea{resize:vertical;min-height:84px}
     <div class="row">
       <div class="col" style="flex:1 1 100%">
         <label>COMPLETE ADDRESS</label>
-        <select id="addrSel"><option value="">-- SELECT --</option></select>
+        <select id="addrProv" aria-label="Province"><option value="">-- SELECT PROVINCE --</option></select>
+        <select id="addrMun" aria-label="City or municipality" style="margin-top:8px" disabled><option value="">-- SELECT CITY / MUNICIPALITY --</option></select>
+        <select id="addrBgy" aria-label="Barangay" style="margin-top:8px" disabled><option value="">-- SELECT CITY / MUNICIPALITY FIRST --</option></select>
         <input type="text" id="addrOutside" maxlength="200" aria-label="Complete address (living outside the province)" style="display:none;margin-top:8px">
       </div>
     </div></section>
@@ -567,9 +569,10 @@ let EDIT_ROW = null;
 let EXISTING_RECORD_VIEW = false;
 let EDIT_HAD_ID = false;
 function setFormMode(mode) {
-  const formFields = document.querySelectorAll('#memberId,#lastName,#firstName,#middleName,#gender,#dob,#bloodType,#civilStatus,#mobile,#email,#alexisName,#batchName,#chapterInitiated,#dateInitiated,#gltDuringIR,#mwwDuringIR,#chairmanDuringIR,#ggDuringIR,#photoUrl,#employmentInfo,#addrSel,#addrOutside');
+  const formFields = document.querySelectorAll('#memberId,#lastName,#firstName,#middleName,#gender,#dob,#bloodType,#civilStatus,#mobile,#email,#alexisName,#batchName,#chapterInitiated,#dateInitiated,#gltDuringIR,#mwwDuringIR,#chairmanDuringIR,#ggDuringIR,#photoUrl,#employmentInfo');
   const containers = document.querySelectorAll('#posContainer input,#posContainer select,#posContainer button,#affContainer input,#affContainer select,#affContainer button,#photoFile');
   const locked = mode === 'view';
+  addrLock(locked);
   formFields.forEach(el => { if (el.id === 'memberId') { el.disabled = false; el.readOnly = true; } else { el.disabled = locked; el.readOnly = locked; } });
   containers.forEach(el => { el.disabled = locked; });
   document.getElementById('saveBtn').style.display = locked ? 'none' : 'inline-block';
