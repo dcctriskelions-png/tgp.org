@@ -347,7 +347,9 @@ textarea{resize:vertical;min-height:84px}
     <div class="row">
       <div class="col" style="flex:1 1 100%">
         <label>COMPLETE ADDRESS</label>
-        <select id="addrSel"><option value="">-- SELECT --</option></select>
+        <select id="addrProv" aria-label="Province"><option value="">-- SELECT PROVINCE --</option></select>
+        <select id="addrMun" aria-label="City or municipality" style="margin-top:8px" disabled><option value="">-- SELECT CITY / MUNICIPALITY --</option></select>
+        <select id="addrBgy" aria-label="Barangay" style="margin-top:8px" disabled><option value="">-- SELECT CITY / MUNICIPALITY FIRST --</option></select>
         <input type="text" id="addrOutside" maxlength="200" aria-label="Complete address (living outside the province)" style="display:none;margin-top:8px">
       </div>
     </div></section>
