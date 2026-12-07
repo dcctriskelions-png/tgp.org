@@ -193,6 +193,7 @@ body.auth .foot{color:var(--g500);margin-top:20px}
     <div class="fld"><label for="dob">Password *</label><span class="in"><i class="ico ico-lock"></i><input id="dob" type="password" required autocomplete="current-password"></span></div>
     <button id="btn" type="submit" class="btn btn-lg btn-ic ico-login">Log in</button>
     <div id="msg" class="message"></div>
+    <div id="alertState" role="status" style="margin-top:10px;font-size:12px;font-weight:700;color:#166534;text-align:center"></div>
     <p style="font-size:12.5px;color:#555;margin:12px 0 0;line-height:1.5">Members who were made Admin: Username = your Member ID, Password = your birthdate (YYYY-MM-DD).</p>
   </form>
 </main>
@@ -212,10 +213,39 @@ document.getElementById('f').addEventListener('submit', function (e) {
     .withSuccessHandler(function (r) {
       if (!r || !r.success) return reset((r && r.message) || 'Log-in failed.');
       try { sessionStorage.setItem('tgp_token', r.token); if (r.info) sessionStorage.setItem('tgp_info', JSON.stringify({ token: r.token, info: r.info })); else sessionStorage.removeItem('tgp_info'); } catch (x) {}
-      location.href = 'Dashboard.html?token=' + encodeURIComponent(r.token);
+      var go = ''; try { var nx = JSON.parse(localStorage.getItem('tgp_next') || 'null'); localStorage.removeItem('tgp_next'); if (nx && Date.now() - nx.t < 1800000 && /^#(pending|announcements)$/.test(nx.h)) go = nx.h; } catch (x) {}
+      location.href = 'Dashboard.html?token=' + encodeURIComponent(r.token) + go;       // from a phone alert: straight to the Pending list
     })
     .withFailureHandler(function (err) { reset('Error: ' + (err.message || 'Please try again.')); })
     .adminLogin({ username: document.getElementById('mid').value, password: document.getElementById('dob').value });
 });
+/* Admin phone alerts without logging in: if this phone was enrolled while logged in, renew its notification address here
+   (it can change after a phone update or a long time offline) so alerts about new registrations keep arriving. */
+(function () {
+  var DEV = null, st = document.getElementById('alertState');
+  try { DEV = localStorage.getItem('tgp_admin_dev'); } catch (e) {}
+  if (!DEV || !('serviceWorker' in navigator) || !('PushManager' in window) || !window.Notification) return;
+  function say(t) { if (st) st.textContent = t; }
+  function u8(b64) { var p = '='.repeat((4 - b64.length % 4) % 4), s = atob((b64 + p).replace(/-/g, '+').replace(/_/g, '/')), o = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) o[i] = s.charCodeAt(i); return o; }
+  if (Notification.permission !== 'granted') return say('Alerts are blocked on this phone. Allow notifications in the phone settings.');
+  navigator.serviceWorker.getRegistration().then(function (reg) {
+    if (!reg) return;
+    return reg.pushManager.getSubscription().then(function (sub) {
+      var last = Number(localStorage.getItem('tgp_admin_sync') || 0), known = localStorage.getItem('tgp_admin_ep') || '';
+      if (sub && sub.endpoint === known && Date.now() - last < 6 * 3600 * 1000) return say('\u2714 New-registration alerts are active on this phone.');
+      function push(s) {
+        google.script.run.withSuccessHandler(function (r) {
+          if (r && r.success) { localStorage.setItem('tgp_admin_sync', String(Date.now())); localStorage.setItem('tgp_admin_ep', s.endpoint); say('\u2714 New-registration alerts are active on this phone.'); }
+          else if (r && r.unknown) { localStorage.removeItem('tgp_admin_dev'); say('Please log in once and turn on notifications again to re-activate alerts on this phone.'); }
+        }).withFailureHandler(function () {}).adminDeviceSync(DEV, s.toJSON(), (/iPhone|iPad/.test(navigator.userAgent) ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : 'Computer'));
+      }
+      if (sub) return push(sub);
+      google.script.run.withSuccessHandler(function (cfg) {                       // the phone lost its address: make a new one and give it to the server
+        if (!cfg || !cfg.success) return;
+        reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(cfg.key) }).then(push).catch(function () { say('Please log in once and turn on notifications again.'); });
+      }).withFailureHandler(function () {}).getPushPublicKey();
+    });
+  }).catch(function () {});
+})();
 </script>
 </body></html>
