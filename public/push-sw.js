@@ -26,6 +26,13 @@
     }).catch(function () {});
   }
 
+  // A phone that dislikes one of the options (actions, vibration, badge...) must still show the alert: retry with the bare minimum.
+  function showSafely(title, opts) {
+    var plain = { body: opts.body, tag: opts.tag, data: opts.data };
+    try { return self.registration.showNotification(title, opts).catch(function () { return self.registration.showNotification(title, plain); }); }
+    catch (err) { return self.registration.showNotification(title, plain); }
+  }
+
   self.addEventListener('push', function (e) {
     var d = {};
     try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : '' }; }
@@ -35,10 +42,10 @@
       requireInteraction: urgent, vibrate: urgent ? [250, 100, 250, 100, 250] : [120, 60, 120], timestamp: Date.now(),
       data: { url: d.url || '/', kind: d.kind || '' }
     };
-    if (d.kind === 'pending') { opts.actions = [{ action: 'open', title: 'REVIEW NOW' }]; opts.silent = false; }
+    if (d.kind === 'pending') opts.actions = [{ action: 'open', title: 'REVIEW NOW' }];
     // Every push must show a notification (phones cancel the permission otherwise).
     e.waitUntil(Promise.all([
-      self.registration.showNotification(d.title || 'TGP DCC', opts),
+      showSafely(d.title || 'TGP DCC', opts),
       (d.kind === 'test' ? Promise.resolve() : getCount().then(function (n) { return setCount(n + 1); })),
       tellPages({ type: 'tgp-push', kind: d.kind || '' })
     ]));
