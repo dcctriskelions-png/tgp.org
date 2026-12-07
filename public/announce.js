@@ -267,6 +267,8 @@ window.tgpAllChapters = function (fromServer) {
       if (!r || !r.success) { push.note = (r && r.message) || 'Could not read the status.'; return renderPushCard(); }
       var L = ['Phone notifications switched on at the server: ' + (r.enabled ? 'yes' : 'NO - PUSH_URL / PUSH_SECRET / VAPID_PUBLIC are not all set in Script Properties')];
       L.push('Admin phones registered: ' + r.admins.length + (r.admins.length ? ' (' + r.admins.map(function (x) { return x.device + ', since ' + x.since; }).join('; ') + ')' : ' - NONE. Press "Turn off" then "Turn on notifications" on the admin phone.'));
+      var mine = String(lsGet(EP_KEY) || '').slice(-14);
+      L.push('This phone is ' + (mine && r.admins.some(function (x) { return x.tail === mine; }) ? 'one of them (registered correctly).' : 'NOT one of them: the alerts go to a different device. Press Turn off, then Turn on notifications on THIS phone.'));
       L.push('Phones that keep alerting after log-out (enrolled): ' + r.devices + '. This phone: ' + (lsGet(DEV_KEY) ? 'enrolled' : 'NOT enrolled yet - reopen this panel while logged in'));
       L.push('Extra alerts: e-mail ' + (r.email ? 'on' : 'off (set ADMIN_ALERT_EMAIL)') + ', Telegram ' + (r.telegram ? 'on' : 'off (set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID)'));
       L.push('Member phones registered: ' + r.members);
