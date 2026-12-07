@@ -35,6 +35,7 @@
       requireInteraction: urgent, vibrate: urgent ? [250, 100, 250, 100, 250] : [120, 60, 120], timestamp: Date.now(),
       data: { url: d.url || '/', kind: d.kind || '' }
     };
+    if (d.kind === 'pending') { opts.actions = [{ action: 'open', title: 'REVIEW NOW' }]; opts.silent = false; }
     // Every push must show a notification (phones cancel the permission otherwise).
     e.waitUntil(Promise.all([
       self.registration.showNotification(d.title || 'TGP DCC', opts),
