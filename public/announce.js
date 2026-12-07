@@ -129,7 +129,12 @@ window.tgpAllChapters = function (fromServer) {
   // ---------- phone notifications (Web Push) ----------
   // Needs: sw.js importing /push-sw.js, and the Apps Script + Cloudflare push settings. The card only appears in the bell panel.
   var who = TGP_INFO.admin ? 'admin' : (TGP_INFO.id || 'member');
-  var EP_KEY = 'tgp_push_ep', SYNC_KEY = 'tgp_push_sync', ASKED_KEY = 'tgp_push_asked';
+  var EP_KEY = 'tgp_push_ep', SYNC_KEY = 'tgp_push_sync', ASKED_KEY = 'tgp_push_asked', DEV_KEY = 'tgp_admin_dev';
+  // Admin phones stay registered after log-out: the server keeps this phone's address and the phone keeps a secret device key (DEV_KEY).
+  function enrollAdminDevice(sub) {
+    if (!TGP_INFO.admin || !sub || lsGet(DEV_KEY)) return;
+    google.script.run.withSuccessHandler(function (r) { if (r && r.success && r.key) lsSet(DEV_KEY, r.key); }).withFailureHandler(function () {}).adminDeviceEnroll(TGP_TOKEN, sub.toJSON(), deviceName());
+  }
   var push = { status: 'checking', busy: false, note: '', prompt: false };    // status: checking | on | off | blocked | ios | unsupported
   var BELL_SMALL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>';
   function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
@@ -146,6 +151,7 @@ window.tgpAllChapters = function (fromServer) {
     var tag = sub.endpoint + '|' + who, rec = {};
     try { rec = JSON.parse(lsGet(SYNC_KEY) || '{}'); } catch (e) {}
     lsSet(EP_KEY, sub.endpoint);
+    enrollAdminDevice(sub);                                               // admin phones registered before this update get enrolled quietly
     if (rec.t === tag && Date.now() - (rec.at || 0) < 108e5) return;      // re-confirm with the server every 3 hours
     (function go(tries) {
       google.script.run.withSuccessHandler(function (r) { if (r && r.success) lsSet(SYNC_KEY, JSON.stringify({ t: tag, at: Date.now() })); else if (tries < 3 && !(r && r.expired)) setTimeout(function () { go(tries + 1); }, 8000 + Math.random() * 12000); })
@@ -212,7 +218,8 @@ window.tgpAllChapters = function (fromServer) {
           google.script.run.withSuccessHandler(function (r) {
             if (!r || !r.success) return pushFail((r && r.message) || 'Could not save this phone. Please try again.');
             lsSet(EP_KEY, sub.endpoint); lsSet(SYNC_KEY, JSON.stringify({ t: sub.endpoint + '|' + who, at: Date.now() }));
-            push.busy = false; push.note = 'Done. You will now get notifications on this phone.';
+            enrollAdminDevice(sub);
+            push.busy = false; push.note = TGP_INFO.admin ? 'Done. This phone will alert you about new registrations even when the app is closed and you are logged out.' : 'Done. You will now get notifications on this phone.';
             refreshPushState(function () { renderPushCard(); updateIndicator(); });
           }).withFailureHandler(function (e) { pushFail((e && e.message) || 'Could not save this phone.'); }).pushSubscribe(TGP_TOKEN, sub.toJSON(), deviceName());
         }).catch(function (e) { pushFail('Could not turn on notifications: ' + ((e && e.message) || e)); });
@@ -225,6 +232,7 @@ window.tgpAllChapters = function (fromServer) {
     navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
       var ep = sub ? sub.endpoint : lsGet(EP_KEY);
       if (ep) google.script.run.withSuccessHandler(function () {}).withFailureHandler(function () {}).pushUnsubscribe(TGP_TOKEN, ep);
+      var dk = lsGet(DEV_KEY); if (dk) { google.script.run.withSuccessHandler(function () {}).withFailureHandler(function () {}).adminDeviceForget(dk, ep || ''); lsSet(DEV_KEY, ''); }
       lsSet(SYNC_KEY, ''); lsSet(EP_KEY, '');
       return sub ? sub.unsubscribe() : 0;
     }).catch(function () {}).then(function () { push.note = 'Phone notifications are off.'; push.busy = false; swBadge(0); refreshPushState(function () { renderPushCard(); }); });
@@ -259,6 +267,8 @@ window.tgpAllChapters = function (fromServer) {
       if (!r || !r.success) { push.note = (r && r.message) || 'Could not read the status.'; return renderPushCard(); }
       var L = ['Phone notifications switched on at the server: ' + (r.enabled ? 'yes' : 'NO - PUSH_URL / PUSH_SECRET / VAPID_PUBLIC are not all set in Script Properties')];
       L.push('Admin phones registered: ' + r.admins.length + (r.admins.length ? ' (' + r.admins.map(function (x) { return x.device + ', since ' + x.since; }).join('; ') + ')' : ' - NONE. Press "Turn off" then "Turn on notifications" on the admin phone.'));
+      L.push('Phones that keep alerting after log-out (enrolled): ' + r.devices + '. This phone: ' + (lsGet(DEV_KEY) ? 'enrolled' : 'NOT enrolled yet - reopen this panel while logged in'));
+      L.push('Extra alerts: e-mail ' + (r.email ? 'on' : 'off (set ADMIN_ALERT_EMAIL)') + ', Telegram ' + (r.telegram ? 'on' : 'off (set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID)'));
       L.push('Member phones registered: ' + r.members);
       L.push('Last attempt: ' + (r.last || 'nothing has been sent yet'));
       push.note = L.join('\n'); renderPushCard();
@@ -293,7 +303,7 @@ window.tgpAllChapters = function (fromServer) {
     var btns = el('div', 'btns'), b;
     if (s === 'on') {
       h.appendChild(document.createTextNode('Phone notifications are ON'));
-      c.appendChild(h); c.appendChild(el('p', '', 'Announcements, chapter messages and activities reach this phone even when the app is closed.'));
+      c.appendChild(h); c.appendChild(el('p', '', TGP_INFO.admin ? 'New registrations, announcements and activities reach this phone even when the app is closed and you are logged out.' : 'Announcements, chapter messages and activities reach this phone even when the app is closed.'));
       b = el('button', 'go', 'Send me a test'); b.type = 'button'; b.disabled = push.busy; b.onclick = testPush; btns.appendChild(b);
       b = el('button', 'alt', 'Check this phone'); b.type = 'button'; b.disabled = push.busy; b.onclick = checkPhone; btns.appendChild(b);
       if (TGP_INFO.admin) { b = el('button', 'alt', 'Alert status'); b.type = 'button'; b.disabled = push.busy; b.onclick = alertStatus; btns.appendChild(b); }
@@ -333,6 +343,7 @@ window.tgpAllChapters = function (fromServer) {
     else if (d.type === 'tgp-open') handleOpen(d.hash);
   }
   function onLogoutPush() {                                              // this phone should stop receiving this person's notifications
+    if (TGP_INFO.admin && lsGet(DEV_KEY)) return;                        // ...except an enrolled admin phone: it keeps alerting about new registrations after log-out
     var ep = lsGet(EP_KEY);
     if (ep) { google.script.run.withSuccessHandler(function () {}).withFailureHandler(function () {}).pushUnsubscribe(TGP_TOKEN, ep); lsSet(SYNC_KEY, ''); lsSet(EP_KEY, ''); }
   }
