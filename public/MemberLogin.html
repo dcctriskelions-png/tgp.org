@@ -166,6 +166,13 @@ body.auth{min-height:100vh;display:flex;flex-direction:column;align-items:center
 .in .ico{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--g500);pointer-events:none;font-size:17px}
 .in input{padding-left:42px}
 .in:focus-within .ico{color:var(--golddk)}
+.in input.has-eye{padding-right:48px;letter-spacing:.12em}
+#dob{font-variant-numeric:tabular-nums}
+.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:38px;height:38px;padding:0;margin:0;display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:8px;color:var(--g500);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.eye:hover,.eye:focus-visible{color:var(--golddk);background:rgba(212,175,55,.14);outline:none}
+.eye svg{width:22px;height:22px;display:block}.eye .off{display:none}.eye.on .off{display:block}.eye.on .open{display:none}
+.dobhint{display:block;margin-top:7px;font-size:13px;font-weight:700;line-height:1.45;color:#555}
+.dobhint.ok{color:#166534}.dobhint.err{color:#991b1b}
 .btn-lg{width:100%;padding:14px 16px;font-size:14px;margin-top:20px;letter-spacing:.06em;text-transform:uppercase}
 .alinks{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
 .alinks a{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:99px;font-size:12.5px;text-decoration:none;color:var(--gold2);
@@ -190,7 +197,7 @@ body.auth .foot{color:var(--g500);margin-top:20px}
   <div class="ahead"><span class="logos " aria-hidden="true"><span class="lg lg-phi"></span><span class="lg lg-sigma"></span><span class="lg lg-tao"></span><span class="lg lg-tym"></span></span><h1><i class="ico ico-lock"></i> Member Log-in</h1><p>Sign in with your Member ID and birthdate to open the Dashboard.</p></div>
   <form id="f">
     <div class="fld"><label for="mid">Member ID *</label><span class="in"><i class="ico ico-idcard"></i><input id="mid" required autocomplete="username" placeholder="7100-000-0000-00000"></span></div>
-    <div class="fld"><label for="dob">Birthdate *</label><span class="in"><i class="ico ico-calendar"></i><input id="dob" type="date" required></span></div>
+    <div class="fld"><label for="dob">Birthdate *</label><span class="in"><i class="ico ico-calendar"></i><input id="dob" type="text" class="has-eye" inputmode="numeric" pattern="[0-9*/]*" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="10" placeholder="**/**/****" required aria-describedby="dobHint"><button type="button" class="eye" id="eyeBtn" aria-label="Show birthdate" aria-pressed="false" title="Show birthdate"><svg class="open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 5.2A10.6 10.6 0 0 1 12 5c6.5 0 10.5 7 10.5 7a17.6 17.6 0 0 1-3.2 4M6.1 6.1A17.4 17.4 0 0 0 1.5 12S5.5 19 12 19a10.3 10.3 0 0 0 4.1-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg></button></span><span class="dobhint" id="dobHint" role="status" aria-live="polite">Type 8 numbers: Month, Day, Year (example: May 14, 1990 = 05141990). The slashes come by themselves.</span></div>
     <button id="btn" type="submit" class="btn btn-lg btn-ic ico-login">Log in</button>
     <div id="msg" class="message"></div>
   </form>
@@ -203,9 +210,50 @@ try { var _n = sessionStorage.getItem('tgp_notice'); if (_n) { sessionStorage.re
 if (new URLSearchParams(location.search).get('expired')) {
   const _m = document.getElementById('msg'); _m.className = 'message error'; _m.textContent = 'Your session expired. Please log in again.';
 }
+// ---------- Birthdate: type numbers only; the box shows stars with slashes (like a password). No calendar to swipe through. ----------
+var DOB = { digits: '', shown: false };
+(function () {
+  var inp = document.getElementById('dob'), eye = document.getElementById('eyeBtn'), hint = document.getElementById('dobHint');
+  var BASE = hint.textContent;
+  function render() {
+    var d = DOB.digits, out = '';
+    for (var i = 0; i < d.length; i++) { if (i === 2 || i === 4) out += '/'; out += DOB.shown ? d[i] : '*'; }
+    inp.value = out;
+    try { inp.setSelectionRange(out.length, out.length); } catch (e) {}
+    hint.className = 'dobhint';
+    if (!d.length) hint.textContent = BASE;
+    else if (d.length < 2) hint.textContent = 'Now the second number of the MONTH (01 to 12).';
+    else if (d.length < 4) hint.textContent = 'Month done. Now the DAY (2 numbers, 01 to 31).';
+    else if (d.length < 8) hint.textContent = 'Day done. Now the YEAR (4 numbers, example 1990).';
+    else { var iso = dobIso(); hint.textContent = iso ? '\u2714 Birthdate complete. Tap the eye to check it.' : 'This is not a real date. Please check the month, day and year.'; hint.className = 'dobhint ' + (iso ? 'ok' : 'err'); }
+  }
+  inp.addEventListener('input', function () {
+    var v = inp.value.replace(/\//g, ''), stars = (v.match(/\*/g) || []).length;
+    if (!stars) DOB.digits = v.replace(/\D/g, '').slice(0, 8);                              // typed over everything / pasted / eye is open
+    else DOB.digits = (DOB.digits.slice(0, stars) + v.replace(/\*/g, '').replace(/\D/g, '')).slice(0, 8);   // deleted from the end or added at the end
+    render();
+  });
+  ['focus', 'click', 'keyup', 'touchend'].forEach(function (ev) { inp.addEventListener(ev, function () { var n = inp.value.length; try { inp.setSelectionRange(n, n); } catch (e) {} }); });
+  eye.addEventListener('click', function () {
+    DOB.shown = !DOB.shown; render();
+    eye.classList.toggle('on', DOB.shown); eye.setAttribute('aria-pressed', DOB.shown ? 'true' : 'false');
+    eye.setAttribute('aria-label', DOB.shown ? 'Hide birthdate' : 'Show birthdate'); eye.title = DOB.shown ? 'Hide birthdate' : 'Show birthdate';
+    inp.focus();
+  });
+  window.dobReset = function () { DOB.digits = ''; DOB.shown = false; eye.classList.remove('on'); render(); };
+})();
+function dobIso() {                                       // "05141990" -> "1990-05-14", or '' when it is not a real date
+  var d = DOB.digits; if (d.length !== 8) return '';
+  var m = +d.slice(0, 2), day = +d.slice(2, 4), y = +d.slice(4), t = new Date(y, m - 1, day), now = new Date();
+  if (y < 1900 || t > now || t.getFullYear() !== y || t.getMonth() !== m - 1 || t.getDate() !== day) return '';
+  return d.slice(4) + '-' + d.slice(0, 2) + '-' + d.slice(2, 4);
+}
+var DOB_HELP = 'Please type your birthdate as 8 numbers: Month, Day, Year (example: May 14, 1990 = 05141990).';
 document.getElementById('f').addEventListener('submit', function (e) {
   e.preventDefault();
   const b = document.getElementById('btn'), m = document.getElementById('msg');
+  const iso = dobIso();
+  if (!iso) { m.className = 'message error'; m.textContent = DOB_HELP; document.getElementById('dob').focus(); return; }
   function reset(text) { m.className = 'message error'; m.textContent = text; b.disabled = false; b.textContent = 'LOG IN'; }
   b.disabled = true; b.textContent = 'CHECKING...'; m.className = 'message info'; m.textContent = 'Verifying... this can take a few seconds.';
   google.script.run
@@ -215,7 +263,7 @@ document.getElementById('f').addEventListener('submit', function (e) {
       location.href = 'AboutUs.html?token=' + encodeURIComponent(r.token);
     })
     .withFailureHandler(function (err) { reset('Error: ' + (err.message || 'Please try again.')); })
-    .memberLogin({ memberId: document.getElementById('mid').value, dob: document.getElementById('dob').value });
+    .memberLogin({ memberId: document.getElementById('mid').value, dob: iso });
 });
 </script>
 </body></html>
