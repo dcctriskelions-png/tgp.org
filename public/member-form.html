@@ -880,17 +880,39 @@ function searchMember() {
 }
 /* ---------- which fields were edited (shown after saving) ---------- */
 var EDIT_SNAP = null;
+// The names shown in "FIELDS YOU EDITED" are the labels printed on the form itself (read from the page, so they always match what the member sees).
+function labelText(node) {
+  if (!node) return '';
+  var c = node.cloneNode(true);
+  Array.prototype.forEach.call(c.querySelectorAll('a, .lnk-pill, i'), function (x) { x.remove(); });
+  return c.textContent.replace(/\u00a0/g, ' ').replace(/\*/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
+}
+function fieldLabel(id) {                                   // label above the textbox / drop-down with this id
+  var el = document.getElementById(id); if (!el) return id;
+  var lab = document.querySelector('label[for="' + id + '"]');
+  if (!lab) { var col = el.closest('.col') || el.parentNode; lab = col && col.querySelector('label'); }
+  return labelText(lab) || id;
+}
+function sectionLabel(part) {                               // heading of a section made of several boxes (affiliation, positions, photo...)
+  var hs = document.querySelectorAll('section.sec > h2');
+  for (var i = 0; i < hs.length; i++) if (hs[i].textContent.toUpperCase().indexOf(part) !== -1) return labelText(hs[i]);
+  return part;
+}
 function formSnapshot() {
   function v(id) { return String(document.getElementById(id).value || '').replace(/\s+/g, ' ').trim().toUpperCase(); }
-  var aff = collectAff();
-  return {
-    'LAST NAME': v('lastName'), 'FIRST NAME': v('firstName'), 'MIDDLE NAME': v('middleName'), 'GENDER': v('gender'), 'DATE OF BIRTH': v('dob'), 'CIVIL STATUS': v('civilStatus'),
-    'BLOOD TYPE': v('bloodType'), 'MOBILE': v('mobile'), 'EMAIL': v('email'), 'COMPLETE ADDRESS': String(addrValue() || '').toUpperCase(),
-    'ALEXIS NAME': v('alexisName'), 'BATCH NAME': v('batchName'), 'CHAPTER INITIATED': String(chapterInitiatedValue() || '').toUpperCase(), 'DATE INITIATED': v('dateInitiated'),
-    'GLT DURING IR': v('gltDuringIR'), 'MWW DURING IR': v('mwwDuringIR'), 'CHAIRMAN DURING IR': v('chairmanDuringIR'), 'GG DURING IR': v('ggDuringIR'),
-    'POSITIONS HELD': String(collectPositions() || '').toUpperCase(), 'PHOTO': String(document.getElementById('photoUrl').value || ''),
-    'EMPLOYMENT / SELF-EMPLOYMENT': v('employmentInfo'), 'CHAPTER / TAO / COUNCIL AFFILIATED': String(aff.list || '').toUpperCase(), 'ACTIVE CHAPTERS': String(aff.active || '').toUpperCase()
-  };
+  var aff = collectAff(), snap = {};
+  function put(label, value) { snap[label] = (snap[label] == null ? '' : snap[label] + ' | ') + value; }      // two values under one label are compared together
+  ['lastName', 'firstName', 'middleName', 'dob', 'bloodType', 'gender', 'civilStatus', 'mobile', 'email'].forEach(function (id) { put(fieldLabel(id), v(id)); });
+  put(fieldLabel('addrProv'), String(addrValue() || '').toUpperCase());                                          // COMPLETE ADDRESS
+  ['alexisName', 'batchName'].forEach(function (id) { put(fieldLabel(id), v(id)); });
+  put(fieldLabel('chapterInitiated'), String(chapterInitiatedValue() || '').toUpperCase());
+  ['dateInitiated', 'gltDuringIR', 'mwwDuringIR', 'chairmanDuringIR', 'ggDuringIR'].forEach(function (id) { put(fieldLabel(id), v(id)); });
+  put(sectionLabel('CHAPTER / TAO / COUNCIL AFFILIATED'), String(aff.list || '').toUpperCase());
+  put(sectionLabel('CHAPTER / TAO / COUNCIL AFFILIATED'), String(aff.active || '').toUpperCase());
+  put(sectionLabel('POSITIONS HELD'), String(collectPositions() || '').toUpperCase());
+  put(sectionLabel('PHOTO'), String(document.getElementById('photoUrl').value || ''));
+  put(sectionLabel('EMPLOYMENT'), v('employmentInfo'));
+  return snap;
 }
 function editedFields(before, after) {
   if (!before) return null;
