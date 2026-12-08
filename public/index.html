@@ -42,30 +42,32 @@ h1 span{display:block;margin-top:8px;font-size:.82rem;letter-spacing:.2em;font-w
  filter:drop-shadow(0 1px 1px rgba(0,0,0,.8));animation:shine 5s linear infinite}
 .council{margin:10px 0 0;color:var(--g400);font-size:13px;letter-spacing:.08em}
 
-.register-btn{position:relative;display:inline-block;overflow:hidden;margin-top:30px;padding:15px 50px;border-radius:999px;border:1px solid #fff2b0;
- font:800 1.1rem var(--font);letter-spacing:.2em;text-decoration:none;color:#2b1d00;text-shadow:0 1px 0 rgba(255,255,255,.55);-webkit-tap-highlight-color:transparent;
- background:linear-gradient(180deg,rgba(255,255,255,.65),rgba(255,255,255,0) 52%),linear-gradient(180deg,#f6d76b 0%,#d4af37 48%,#a87a0c 52%,#e2b73a 100%);
- box-shadow:0 6px 0 #6e4f06,0 10px 22px rgba(0,0,0,.55),0 0 22px rgba(212,175,55,.45),inset 0 1px 1px rgba(255,255,255,.8);
- transition:transform .15s,box-shadow .15s,filter .2s;animation:pulse 2.6s ease-in-out infinite}
-.register-btn::after{content:"";position:absolute;top:0;left:-80%;width:50%;height:100%;transform:skewX(-20deg);
- background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent);animation:sweep 3.2s ease-in-out infinite}
-.register-btn:hover{filter:brightness(1.08);transform:translateY(-2px)}
-.register-btn:active{transform:translateY(4px);animation:none;box-shadow:0 2px 0 #6e4f06,0 4px 12px rgba(0,0,0,.5),inset 0 1px 1px rgba(255,255,255,.8)}
-.register-btn:focus-visible{outline:3px solid rgba(246,231,173,.7);outline-offset:3px}
+/* ---- icons (same as register.html) ---- */
+.ico{display:inline-block;width:1.15em;height:1.15em;flex:none;background:currentColor;vertical-align:-.2em;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.ico-idcard{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2.5'/%3E%3Ccircle cx='9' cy='11' r='2'/%3E%3Cpath d='M5.8 16c.6-1.7 2-2.5 3.2-2.5s2.6.8 3.2 2.5M14.5 10h4M14.5 14h3'/%3E%3C/svg%3E")}
+.ico-clipboard{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='4' width='14' height='17' rx='2.5'/%3E%3Cpath d='M9 4.5h6V3H9zM8.5 11h7M8.5 15h5'/%3E%3C/svg%3E")}
+.ico-edit{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h4L19.5 8.5a2.8 2.8 0 0 0-4-4L4 16z'/%3E%3Cpath d='m13.5 6.5 4 4'/%3E%3C/svg%3E")}
+.ico-login{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3'/%3E%3Cpath d='m10 17 5-5-5-5'/%3E%3Cpath d='M15 12H3'/%3E%3C/svg%3E")}
+.ico-chev-r{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E")}
 
-.status-wrap{margin-top:14px}
-.status-link{display:block;width:min(100%,360px);margin:0 auto;padding:14px 18px;border-radius:0;border:2px solid var(--gold2);background:rgba(212,175,55,.08);color:var(--gold2);text-align:center;line-height:1.4;
- font:800 .78rem var(--font);letter-spacing:.12em;text-decoration:none;text-transform:uppercase;box-shadow:inset 0 0 0 1px rgba(0,0,0,.55);transition:background .2s,color .2s,transform .15s,border-color .2s;-webkit-tap-highlight-color:transparent}
-.status-link:hover{background:var(--gold2);border-color:var(--gold2);color:#111;transform:translateY(-2px)}
-.status-link:active{transform:translateY(1px)}
-.status-link:focus-visible{outline:3px solid rgba(246,231,173,.7);outline-offset:3px}
-.note{margin:26px 0 0;font-size:.76rem;font-weight:600;line-height:1.6;letter-spacing:.06em;color:var(--g300);text-transform:uppercase}
+/* ---- quick-link cards (same design as register.html .qtab) ---- */
+.qtabs{display:flex;flex-direction:column;gap:12px;margin:28px 0 0;text-align:left}
+.qtab{display:flex;align-items:center;gap:13px;padding:13px 14px;border-radius:var(--r);text-decoration:none;color:#fff;position:relative;overflow:hidden;
+ background:linear-gradient(160deg,#232328,#0a0a0b);box-shadow:0 14px 28px -14px rgba(0,0,0,.7),inset 0 0 0 1px rgba(212,175,55,.5);transition:transform .15s,box-shadow .15s;-webkit-tap-highlight-color:transparent}
+.qtab::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,var(--gold2),var(--golddk))}
+.qtab:hover{transform:translateY(-2px);box-shadow:0 18px 32px -14px rgba(0,0,0,.8),inset 0 0 0 1px var(--gold)}
+.qtab:active{transform:translateY(0)}
+.qtab:focus-visible{outline:3px solid rgba(246,231,173,.7);outline-offset:3px}
+.qi{width:42px;height:42px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:21px;color:#17130a;background:linear-gradient(180deg,var(--gold2),var(--gold) 55%,var(--golddk));box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+.qt{flex:1;min-width:0}.qt b{display:block;font:800 13.5px var(--font);letter-spacing:.02em;color:#fff}.qt small{display:block;margin-top:2px;font:500 11.5px var(--font);color:var(--g400)}
+.qc{color:var(--gold2);font-size:18px;flex:none}
+.qtab.primary{box-shadow:0 14px 28px -14px rgba(0,0,0,.7),inset 0 0 0 1px var(--gold),0 0 22px rgba(212,175,55,.28)}
+.note{margin:24px 0 0;font-size:.76rem;font-weight:600;line-height:1.6;letter-spacing:.06em;color:var(--g300);text-transform:uppercase}
 
 @keyframes shine{0%{background-position:0 0}100%{background-position:-220% 0}}
 @keyframes sweep{0%,55%{left:-80%}100%{left:140%}}
-@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-@media(max-width:480px){.lg{width:54px;height:54px}.logos{gap:9px}h1{font-size:1.2rem}.register-btn{padding:14px 38px;font-size:1rem}.welcome-box{padding:28px 16px 24px}}
+@media(max-width:480px){.lg{width:54px;height:54px}.logos{gap:9px}h1{font-size:1.2rem}.welcome-box{padding:28px 16px 24px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 <link rel="manifest" href="/manifest.json">
@@ -84,10 +86,12 @@ h1 span{display:block;margin-top:8px;font-size:.82rem;letter-spacing:.2em;font-w
     <h1 class="gold">Tau Gamma Phi &amp; Tau Gamma Sigma<span>Membership Database System</span></h1>
     <p class="council">Dipolog City Council</p>
 
-    <a class="register-btn" href="register.html">REGISTER NOW</a>
-    <div class="status-wrap"><a class="status-link" href="status.html">CHECK APPLICATION STATUS</a></div>
-    <div class="status-wrap"><a class="status-link" href="Edit.html">EDIT YOUR MEMBER'S DATA</a></div>
-    <div class="status-wrap"><a class="status-link" href="MemberLogin.html">Already Registered? Please Log-in to Member Dashboard</a></div>
+        <nav class="qtabs" aria-label="Quick links">
+      <a class="qtab primary" href="register.html"><span class="qi"><i class="ico ico-idcard"></i></span><span class="qt"><b>Register Now</b><small>Create your member record</small></span><i class="ico ico-chev-r qc"></i></a>
+      <a class="qtab" href="status.html"><span class="qi"><i class="ico ico-clipboard"></i></span><span class="qt"><b>Check Application Status</b><small>See where your application stands</small></span><i class="ico ico-chev-r qc"></i></a>
+      <a class="qtab" href="Edit.html"><span class="qi"><i class="ico ico-edit"></i></span><span class="qt"><b>Edit Your Member&#39;s Data</b><small>Update your existing record</small></span><i class="ico ico-chev-r qc"></i></a>
+      <a class="qtab" href="MemberLogin.html"><span class="qi"><i class="ico ico-login"></i></span><span class="qt"><b>Log-in to Member Dashboard</b><small>Already registered? Open your dashboard</small></span><i class="ico ico-chev-r qc"></i></a>
+    </nav>
 
     <p class="note">FOR INITIATED AND AFFILIATE MEMBERS OF TAU GAMMA PHI &amp; TAU GAMMA SIGMA - Dipolog City Council</p>
   </main>
