@@ -2,8 +2,8 @@
    It never touches requests to Apps Script (member data always comes live from the server)
    and never stores pages whose address contains a login token. */
 importScripts('/push-sw.js');
-var CACHE = 'tgp-v7';
-var SHELL = ['/offline.html', '/splash.html', '/icons/icon-192.png', '/icons/icon-512.png', '/favicon.ico', '/gas-shim.js', '/session.js'];
+var CACHE = 'tgp-v8';
+var SHELL = ['/offline.html', '/splash.html', '/icons/icon-192.png', '/icons/icon-512.png', '/favicon.ico', '/gas-shim.js', '/session.js', '/motion.css'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
