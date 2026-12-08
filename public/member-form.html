@@ -256,6 +256,17 @@ textarea{resize:vertical;min-height:84px}
 .pn-ck:has(input:checked){border-color:var(--gold);background:var(--goldwash)}
 .pn-ck em{font-style:normal;color:var(--bad);font-weight:800}
 .pn-ck.pn-err{border-color:var(--bad);box-shadow:0 0 0 3px rgba(190,40,40,.18)}
+
+/* ---- Member Status (option buttons) ---- */
+.ms-opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.ms-opts{grid-template-columns:1fr}}
+.ms-opt{display:flex!important;align-items:center;gap:12px;margin:0!important;padding:13px 14px;border:1.5px solid var(--g300);border-radius:var(--rs);background:#fff;text-transform:none!important;letter-spacing:0!important;font:700 14px/1.3 var(--font)!important;color:var(--ink)!important;cursor:pointer;transition:border-color .15s,box-shadow .15s,background .15s}
+.ms-opt input{width:22px!important;height:22px;flex:none;margin:0;padding:0;accent-color:var(--golddk);cursor:pointer}
+.ms-opt:hover{border-color:var(--gold)}
+.ms-opt:has(input:checked){border-color:var(--gold);background:var(--goldwash);box-shadow:0 0 0 3px rgba(212,175,55,.2)}
+.ms-opt:has(input:focus-visible){outline:3px solid rgba(212,175,55,.45);outline-offset:2px}
+.view-locked .ms-opt{opacity:.7;cursor:not-allowed}.view-locked .ms-opt input{cursor:not-allowed}
+#msYearWrap{max-width:280px}
 </style>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#111111">
@@ -356,6 +367,20 @@ textarea{resize:vertical;min-height:84px}
       <div class="col">
         <label>EMAIL *</label>
         <input type="email" id="email" required placeholder="name@example.com">
+      </div>
+    </div>
+    <div class="row">
+      <div class="col" style="flex:1 1 100%">
+        <label id="msLabel">MEMBER STATUS <span class="req">*</span></label>
+        <div class="ms-opts" id="memberStatusGroup" role="radiogroup" aria-labelledby="msLabel">
+          <label class="ms-opt"><input type="radio" name="memberStatus" id="msFull" value="FULL-FLEDGED"><span>Full-Fledged</span></label>
+          <label class="ms-opt"><input type="radio" name="memberStatus" id="msProb" value="PROBATIONARY (UNRIT)"><span>Probationary (Unrit)</span></label>
+        </div>
+        <div id="msYearWrap" style="display:none;margin-top:12px">
+          <label for="fullFledgedYear">YEAR FULL-FLEDGED (1968 TO PRESENT) <span class="req">*</span></label>
+          <input type="text" id="fullFledgedYear" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" list="msYears" placeholder="e.g. 2015" autocomplete="off">
+          <datalist id="msYears"></datalist>
+        </div>
       </div>
     </div>
     <div class="row">
@@ -572,7 +597,7 @@ let EDIT_ROW = null;
 let EXISTING_RECORD_VIEW = false;
 let EDIT_HAD_ID = false;
 function setFormMode(mode) {
-  const formFields = document.querySelectorAll('#memberId,#lastName,#firstName,#middleName,#gender,#dob,#bloodType,#civilStatus,#mobile,#email,#alexisName,#batchName,#chapterInitiated,#dateInitiated,#gltDuringIR,#mwwDuringIR,#chairmanDuringIR,#ggDuringIR,#photoUrl,#employmentInfo');
+  const formFields = document.querySelectorAll('#memberId,#lastName,#firstName,#middleName,#gender,#dob,#bloodType,#civilStatus,#mobile,#email,#msFull,#msProb,#fullFledgedYear,#alexisName,#batchName,#chapterInitiated,#dateInitiated,#gltDuringIR,#mwwDuringIR,#chairmanDuringIR,#ggDuringIR,#photoUrl,#employmentInfo');
   const containers = document.querySelectorAll('#posContainer input,#posContainer select,#posContainer button,#affContainer input,#affContainer select,#affContainer button,#photoFile');
   const locked = mode === 'view';
   addrLock(locked);
@@ -740,9 +765,11 @@ function resetForm() {
   document.querySelectorAll('.container input, .container select, .container textarea').forEach(el => {
     if (el.type === 'file') el.value = '';
     else if (el.type === 'hidden') el.value = '';
+    else if (el.type === 'radio') el.checked = false;
     else if (el.tagName === 'SELECT') el.selectedIndex = 0;
     else el.value = '';
   });
+  msSync();
   document.getElementById('qrcodeSection').style.display = 'none';
   document.getElementById('photoPreview').style.display = 'none';
   document.getElementById('photoPreview').removeAttribute('src');
@@ -839,6 +866,7 @@ function populateMemberForm(row) {
   document.getElementById('dob').value = toDateInput(row[5]);
   document.getElementById('civilStatus').value = (row[6]||'').toString().trim();
   setSelectCI('bloodType', row[30]);
+  msSet(row[32], row[33]);
   document.getElementById('mobile').value = (row[7]||'').toString().trim();
   document.getElementById('email').value = (row[8]||'').toString().trim();
   document.getElementById('alexisName').value = (row[9]||'').toString().trim();
@@ -903,6 +931,8 @@ function formSnapshot() {
   var aff = collectAff(), snap = {};
   function put(label, value) { snap[label] = (snap[label] == null ? '' : snap[label] + ' | ') + value; }      // two values under one label are compared together
   ['lastName', 'firstName', 'middleName', 'dob', 'bloodType', 'gender', 'civilStatus', 'mobile', 'email'].forEach(function (id) { put(fieldLabel(id), v(id)); });
+  put('MEMBER STATUS', msValue());
+  put('YEAR FULL-FLEDGED', msValue() === 'FULL-FLEDGED' ? msYear() : '');
   put(fieldLabel('addrProv'), String(addrValue() || '').toUpperCase());                                          // COMPLETE ADDRESS
   ['alexisName', 'batchName'].forEach(function (id) { put(fieldLabel(id), v(id)); });
   put(fieldLabel('chapterInitiated'), String(chapterInitiatedValue() || '').toUpperCase());
@@ -962,6 +992,8 @@ function saveRecord() {
     firstName: document.getElementById('firstName').value.trim(),
     middleName: document.getElementById('middleName').value.trim(),
     bloodType: document.getElementById('bloodType').value,
+    memberStatus: msValue(),
+    fullFledgedYear: msValue() === 'FULL-FLEDGED' ? msYear() : '',
     gender: document.getElementById('gender').value.trim(),
     dob: document.getElementById('dob').value,
     civilStatus: document.getElementById('civilStatus').value,
@@ -1004,6 +1036,15 @@ function saveRecord() {
   const affErr = affError();
   if (affErr) {
     showMessage(affErr, 'error');
+    btn.disabled = false;
+    btn.textContent = EDIT_MODE ? 'SAVE PROFILE UPDATES' : 'SAVE NEW MEMBER';
+    return;
+  }
+  const msErr = msError();
+  if (msErr) {
+    showMessage(msErr, 'error');
+    var msBad = document.getElementById(msValue() ? 'fullFledgedYear' : 'memberStatusGroup');
+    msBad.classList.add('fld-err'); msBad.scrollIntoView({ behavior: 'smooth', block: 'center' });
     btn.disabled = false;
     btn.textContent = EDIT_MODE ? 'SAVE PROFILE UPDATES' : 'SAVE NEW MEMBER';
     return;
@@ -1095,6 +1136,46 @@ document.getElementById('chapterInitiated').addEventListener('change', syncRootO
 syncRootOutside();
 syncAffFirstRow();
 document.getElementById('privacyAgree').addEventListener('change', function () { if (this.checked) document.getElementById('privacyLabel').classList.remove('pn-err'); });
+</script>
+<script>
+/* ---- Member Status: Full-Fledged (+ year, 1968 up to the present year) or Probationary (Unrit) ---- */
+var MS_FIRST_YEAR = 1968;
+function msValue() { var r = document.querySelector('input[name="memberStatus"]:checked'); return r ? r.value : ''; }
+function msYear() {                                  // a valid year, or '' when empty / out of range
+  var v = String(document.getElementById('fullFledgedYear').value || '').trim();
+  if (!/^[0-9]{4}$/.test(v)) return '';
+  var n = parseInt(v, 10);
+  return (n >= MS_FIRST_YEAR && n <= new Date().getFullYear()) ? String(n) : '';
+}
+function msSync() {                                  // show the year box only for Full-Fledged
+  var full = document.getElementById('msFull').checked, y = document.getElementById('fullFledgedYear');
+  document.getElementById('msYearWrap').style.display = full ? '' : 'none';
+  if (!full) y.value = '';
+}
+function msSet(status, year) {                       // fill from a saved record
+  var s = String(status == null ? '' : status).trim().toUpperCase();
+  document.getElementById('msFull').checked = (s === 'FULL-FLEDGED' || s === 'FULL FLEDGED' || s === 'FULLFLEDGED');
+  document.getElementById('msProb').checked = (s.indexOf('PROBATION') === 0);
+  document.getElementById('fullFledgedYear').value = document.getElementById('msFull').checked ? String(year == null ? '' : year).trim() : '';
+  msSync();
+}
+function msError() {                                 // '' when fine, otherwise the message to show
+  var s = msValue();
+  if (!s) return 'MEMBER STATUS: CHOOSE FULL-FLEDGED OR PROBATIONARY (UNRIT).';
+  if (s === 'FULL-FLEDGED' && !msYear()) return 'YEAR FULL-FLEDGED: ENTER A YEAR FROM ' + MS_FIRST_YEAR + ' UP TO ' + new Date().getFullYear() + '.';
+  return '';
+}
+(function () {
+  var dl = document.getElementById('msYears'), html = '';
+  for (var y = new Date().getFullYear(); y >= MS_FIRST_YEAR; y--) html += '<option value="' + y + '"></option>';
+  dl.innerHTML = html;
+  document.getElementById('msFull').addEventListener('change', msSync);
+  document.getElementById('msProb').addEventListener('change', msSync);
+  document.getElementById('fullFledgedYear').addEventListener('input', function () { this.value = this.value.replace(/[^0-9]/g, '').slice(0, 4); this.classList.remove('fld-err'); });
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="memberStatus"]'), function (r) {
+    r.addEventListener('change', function () { document.getElementById('memberStatusGroup').classList.remove('fld-err'); });
+  });
+})();
 </script>
 </body>
 </html>
