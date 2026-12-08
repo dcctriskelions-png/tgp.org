@@ -233,6 +233,7 @@ textarea{resize:vertical;min-height:84px}
 /* ---- QR card ---- */
 #qrcodeSection{text-align:center;margin:6px 0 14px;padding:24px 16px;background:linear-gradient(180deg,var(--goldwash),#fff);border:1px solid #ecd98a;border-radius:var(--r);display:none;box-shadow:var(--sh2)}
 #qrcodeSection:focus{outline:none}
+#qrcodeSection{margin-bottom:16px}
 .edited-note{margin-top:10px;padding:10px 12px;background:#fff;border:1px solid #bbf7d0;border-left:4px solid var(--ok);color:#14532d;font-size:13px;font-weight:700;line-height:1.5;text-align:left;text-transform:none}
 .edited-note b{font-weight:800;letter-spacing:.04em}
 #qrcodeSection h3{display:flex;align-items:center;justify-content:center;gap:9px;font:800 16px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--ok)}
@@ -267,6 +268,8 @@ textarea{resize:vertical;min-height:84px}
 .ms-opt:has(input:focus-visible){outline:3px solid rgba(212,175,55,.45);outline-offset:2px}
 .view-locked .ms-opt{opacity:.7;cursor:not-allowed}.view-locked .ms-opt input{cursor:not-allowed}
 #msYearWrap{max-width:280px}
+.req{color:#c0392b;font-weight:800;margin-left:2px}
+.fld-err{outline:2px solid #c0392b!important;outline-offset:2px;border-radius:6px}
 </style>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#111111">
@@ -284,6 +287,22 @@ textarea{resize:vertical;min-height:84px}
   <div class="container">
     
     <div id="msg" class="message"></div>
+    <div id="qrcodeSection" tabindex="-1">
+      <h3>SAVED SUCCESSFULLY</h3>
+      <p>Member ID: <strong id="dispId"></strong></p>
+      <img id="qrImgPrimary" class="qr-img" alt="QR Code">
+      <img id="qrImgBackup" class="qr-img" alt="QR Code — Backup" style="display:none;">
+      <div class="qr-links">
+        <p><strong>Member Profile Link:</strong></p>
+        <p class="qr-url-text" id="profileUrlDisplay"></p>
+        <a id="profileLink" class="btn btn-ic ico-link" href="" target="_blank">OPEN PROFILE</a>
+        <a id="qrDownloadLink" class="btn dark btn-ic ico-download" href="#">DOWNLOAD QR</a>
+      </div>
+      <div class="qr-links">
+        <a class="btn gray btn-ic ico-clipboard" href="member-form.html" target="_top">MEMBERSHIP FORM</a>
+        <a class="btn dark btn-ic ico-login" href="MemberLogin.html" target="_top">MEMBER LOG-IN</a>
+      </div>
+    </div>
     <section class="sec"><h2><span class="hb"><i class="ico ico-search"></i></span>SEARCH MEMBER ID FIRST</h2>
     <div class="row">
       <div class="col">
@@ -299,17 +318,17 @@ textarea{resize:vertical;min-height:84px}
     <section class="sec"><h2><span class="hb"><i class="ico ico-user"></i></span>PERSONAL INFORMATION</h2>
     <div class="row">
       <div class="col">
-        <label>MEMBER ID * &nbsp;    <a href="Edit.html" target="_top" class="lnk-pill">Edit Your Member Profile</a></label>
+        <label>MEMBER ID <span class="req">*</span> &nbsp;    <a href="Edit.html" target="_top" class="lnk-pill">Edit Your Member Profile</a></label>
         <input type="text" id="memberId" placeholder="Assigned by Admin" readonly>
       </div>
       <div class="col">
-        <label>LAST NAME *</label>
+        <label>LAST NAME <span class="req">*</span></label>
         <input type="text" id="lastName">
       </div>
     </div>
     <div class="row">
       <div class="col">
-        <label>FIRST NAME *</label>
+        <label>FIRST NAME <span class="req">*</span></label>
         <input type="text" id="firstName">
       </div>
       <div class="col">
@@ -319,11 +338,11 @@ textarea{resize:vertical;min-height:84px}
     </div>
     <div class="row">
       <div class="col">
-        <label>DATE OF BIRTH</label>
+        <label>DATE OF BIRTH <span class="req">*</span></label>
         <input type="date" id="dob">
       </div>
       <div class="col">
-        <label>BLOOD TYPE</label>
+        <label>BLOOD TYPE <span class="req">*</span></label>
         <select id="bloodType">
           <option value="">-- SELECT --</option>
           <option>A+</option>
@@ -340,7 +359,7 @@ textarea{resize:vertical;min-height:84px}
     </div>
     <div class="row">
       <div class="col">
-        <label>GENDER</label>
+        <label>GENDER <span class="req">*</span></label>
         <select id="gender">
           <option value="">-- SELECT --</option>
           <option>MALE</option>
@@ -361,26 +380,12 @@ textarea{resize:vertical;min-height:84px}
     </div>
     <div class="row">
       <div class="col">
-        <label>MOBILE *</label>
+        <label>MOBILE <span class="req">*</span></label>
         <input type="tel" id="mobile">
       </div>
       <div class="col">
-        <label>EMAIL *</label>
+        <label>EMAIL <span class="req">*</span></label>
         <input type="email" id="email" required placeholder="name@example.com">
-      </div>
-    </div>
-    <div class="row">
-      <div class="col" style="flex:1 1 100%">
-        <label id="msLabel">MEMBER STATUS <span class="req">*</span></label>
-        <div class="ms-opts" id="memberStatusGroup" role="radiogroup" aria-labelledby="msLabel">
-          <label class="ms-opt"><input type="radio" name="memberStatus" id="msFull" value="FULL-FLEDGED"><span>Full-Fledged</span></label>
-          <label class="ms-opt"><input type="radio" name="memberStatus" id="msProb" value="PROBATIONARY (UNRIT)"><span>Probationary (Unrit)</span></label>
-        </div>
-        <div id="msYearWrap" style="display:none;margin-top:12px">
-          <label for="fullFledgedYear">YEAR FULL-FLEDGED (1968 TO PRESENT) <span class="req">*</span></label>
-          <input type="text" id="fullFledgedYear" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" list="msYears" placeholder="e.g. 2015" autocomplete="off">
-          <datalist id="msYears"></datalist>
-        </div>
       </div>
     </div>
     <div class="row">
@@ -395,17 +400,17 @@ textarea{resize:vertical;min-height:84px}
     <section class="sec"><h2><span class="hb"><i class="ico ico-bolt"></i></span>FRATERNAL / SORORAL INFORMATION</h2>
     <div class="row">
       <div class="col">
-        <label>ALEXIS / LADY ALEXIS NAME *</label>
+        <label>ALEXIS / LADY ALEXIS NAME <span class="req">*</span></label>
         <input type="text" id="alexisName">
       </div>
       <div class="col">
-        <label>BATCH NAME *</label>
+        <label>BATCH NAME <span class="req">*</span></label>
         <input type="text" id="batchName">
       </div>
     </div>
     <div class="row">
       <div class="col">
-        <label>CHAPTER INITIATED / ROOT CHAPTER *</label>
+        <label>CHAPTER INITIATED / ROOT CHAPTER <span class="req">*</span></label>
        <select id="chapterInitiated">
           <option value="">-- SELECT CHAPTER --</option>
           <option>Initiated Outside Dipolog City Council</option>
@@ -446,17 +451,31 @@ textarea{resize:vertical;min-height:84px}
         <input type="text" id="rootChapterOutside" maxlength="150" autocomplete="off" style="display:none;margin-top:8px" placeholder="Please indicate your Root Chapter, City/Municipal Council, Provincial Council">
       </div>
       <div class="col">
-        <label>DATE INITIATED *</label>
+        <label>DATE INITIATED <span class="req">*</span></label>
         <input type="date" id="dateInitiated">
       </div>
     </div>
     <div class="row">
+      <div class="col" style="flex:1 1 100%">
+        <label id="msLabel">MEMBER STATUS <span class="req">*</span></label>
+        <div class="ms-opts" id="memberStatusGroup" role="radiogroup" aria-labelledby="msLabel">
+          <label class="ms-opt"><input type="radio" name="memberStatus" id="msFull" value="FULL-FLEDGED"><span>Full-Fledged</span></label>
+          <label class="ms-opt"><input type="radio" name="memberStatus" id="msProb" value="PROBATIONARY (UNRIT)"><span>Probationary (Unrit)</span></label>
+        </div>
+        <div id="msYearWrap" style="display:none;margin-top:12px">
+          <label for="fullFledgedYear">YEAR FULL-FLEDGED (1968 TO PRESENT) <span class="req">*</span></label>
+          <input type="text" id="fullFledgedYear" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" list="msYears" placeholder="e.g. 2015" autocomplete="off">
+          <datalist id="msYears"></datalist>
+        </div>
+      </div>
+    </div>
+    <div class="row">
       <div class="col">
-        <label>GT / GLT DURING IR *</label>
+        <label>GT / GLT DURING IR <span class="req">*</span></label>
         <input type="text" id="gltDuringIR" style="flex:1;" placeholder="Pls put a salutation Bro. or Sis.">
       </div>
       <div class="col">
-        <label>MWW / LMWW DURING IR *</label>
+        <label>MWW / LMWW DURING IR <span class="req">*</span></label>
         <input type="text" id="mwwDuringIR" style="flex:1;" placeholder="Pls put a salutation Bro. or Sis.">
       </div>
     </div>
@@ -470,38 +489,22 @@ textarea{resize:vertical;min-height:84px}
         <input type="text" id="ggDuringIR">
       </div>
     </div></section>
-    <section class="sec"><h2><span class="hb"><i class="ico ico-landmark"></i></span>CHAPTER / TAO / COUNCIL AFFILIATED</h2>
+    <section class="sec"><h2><span class="hb"><i class="ico ico-landmark"></i></span>CHAPTER / TAO / COUNCIL AFFILIATED <span class="req">*</span></h2>
     <div id="affContainer"></div>
     <button type="button" class="btn btn-add btn-ic ico-plus" onclick="addAffRow()">ADD AFFILIATION</button></section>
     <section class="sec"><h2><span class="hb"><i class="ico ico-medal"></i></span>POSITIONS HELD AND YEARS</h2>
     <div id="posContainer"></div>
     <button class="btn btn-add btn-ic ico-plus" onclick="addPosRow()">ADD POSITION</button></section>
-    <section class="sec"><h2><span class="hb"><i class="ico ico-camera"></i></span>PHOTO</h2>
+    <section class="sec"><h2><span class="hb"><i class="ico ico-camera"></i></span>PHOTO <span class="req">*</span></h2>
     <div>
       <input type="file" id="photoFile" accept="image/*" onchange="previewPhoto(this)">
       <img id="photoPreview" alt="Preview">
       <input type="hidden" id="photoUrl">
       <div id="photoMsg" class="message" style="margin:8px 0 0;"></div>
     </div></section>
-    <section class="sec"><h2><span class="hb"><i class="ico ico-briefcase"></i></span>EMPLOYMENT / SELF-EMPLOYMENT INFORMATION</h2>
+    <section class="sec"><h2><span class="hb"><i class="ico ico-briefcase"></i></span>EMPLOYMENT / SELF-EMPLOYMENT INFORMATION <span class="req">*</span></h2>
     <textarea id="employmentInfo" rows="3" style="width:100%;" placeholder="Employer/Business - Position"></textarea></section>
-    <div id="qrcodeSection" tabindex="-1">
-      <h3>SAVED SUCCESSFULLY</h3>
-      <p>Member ID: <strong id="dispId"></strong></p>
-      <img id="qrImgPrimary" class="qr-img" alt="QR Code">
-      <img id="qrImgBackup" class="qr-img" alt="QR Code — Backup" style="display:none;">
-      <div class="qr-links">
-        <p><strong>Member Profile Link:</strong></p>
-        <p class="qr-url-text" id="profileUrlDisplay"></p>
-        <a id="profileLink" class="btn btn-ic ico-link" href="" target="_blank">OPEN PROFILE</a>
-        <a id="qrDownloadLink" class="btn dark btn-ic ico-download" href="#">DOWNLOAD QR</a>
-      </div>
-      <div class="qr-links">
-        <a class="btn gray btn-ic ico-clipboard" href="member-form.html" target="_top">MEMBERSHIP FORM</a>
-        <a class="btn dark btn-ic ico-login" href="MemberLogin.html" target="_top">MEMBER LOG-IN</a>
-      </div>
-    </div>
-    <section class="sec" id="privacySec" style="display:none"><h2><span class="hb"><i class="ico ico-clipboard"></i></span>PRIVACY NOTICE</h2>
+    <section class="sec" id="privacySec" style="display:none"><h2><span class="hb"><i class="ico ico-clipboard"></i></span>PRIVACY NOTICE <span class="req">*</span></h2>
     <p class="pn-lead">Please read this notice before you save your changes. It explains how your personal information is handled under the <b>Data Privacy Act of 2012 (Republic Act No. 10173)</b>, its Implementing Rules and Regulations, and the issuances of the National Privacy Commission (NPC) of the Republic of the Philippines.</p>
     <div class="pn-box" id="pnBox" tabindex="0" role="region" aria-label="Privacy Notice">
       <h3>1. Who We Are</h3>
@@ -1047,6 +1050,25 @@ function saveRecord() {
     msBad.classList.add('fld-err'); msBad.scrollIntoView({ behavior: 'smooth', block: 'center' });
     btn.disabled = false;
     btn.textContent = EDIT_MODE ? 'SAVE PROFILE UPDATES' : 'SAVE NEW MEMBER';
+    return;
+  }
+  // Required in every mode (same list as the registration page): gender, blood type, date of birth, photo, employment, affiliated chapter(s)
+  const missing = [];
+  function need(ok, label, id) { if (!ok) missing.push({ label: label, id: id }); }
+  need(data.dob, 'DATE OF BIRTH', 'dob');
+  need(data.bloodType, 'BLOOD TYPE', 'bloodType');
+  need(data.gender, 'GENDER', 'gender');
+  need(String(aff.list || '').trim(), 'CHAPTER / TAO / COUNCIL AFFILIATED', 'affContainer');
+  need(data.photoUrl, 'PHOTO (choose a photo and wait for "Photo ready to save")', 'photoFile');
+  need(data.employmentInfo, 'EMPLOYMENT / SELF-EMPLOYMENT INFORMATION (write "None" or "Unemployed" if you have no work)', 'employmentInfo');
+  Array.prototype.forEach.call(document.querySelectorAll('.fld-err'), function (n) { n.classList.remove('fld-err'); });
+  if (missing.length) {
+    missing.forEach(function (m) { const n = document.getElementById(m.id); if (n) n.classList.add('fld-err'); });
+    showMessage('PLEASE COMPLETE THESE REQUIRED FIELDS: ' + missing.map(function (m) { return m.label; }).join('; ') + '.', 'error');
+    btn.disabled = false;
+    btn.textContent = EDIT_MODE ? 'SAVE PROFILE UPDATES' : 'SAVE NEW MEMBER';
+    const first = document.getElementById(missing[0].id);
+    if (first && first.scrollIntoView) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }
   if (!data.lastName || !data.firstName || !data.mobile || !data.email ||
