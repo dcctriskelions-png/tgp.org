@@ -296,11 +296,11 @@ textarea{resize:vertical;min-height:84px}
     <section class="sec"><h2><span class="hb"><i class="ico ico-user"></i></span>PERSONAL INFORMATION</h2>
     <div class="row">
       <div class="col">
-        <label>LAST NAME *</label>
+        <label>LAST NAME <span class="req">*</span></label>
         <input type="text" id="lastName">
       </div>
       <div class="col">
-        <label>FIRST NAME *</label>
+        <label>FIRST NAME <span class="req">*</span></label>
         <input type="text" id="firstName">
       </div>
     </div>
@@ -352,29 +352,15 @@ textarea{resize:vertical;min-height:84px}
         </select>
       </div>
       <div class="col">
-        <label>MOBILE *</label>
+        <label>MOBILE <span class="req">*</span></label>
         <input type="tel" id="mobile">
       </div>
     </div>
     <div class="row">
       <div class="col">
-        <label>EMAIL *</label>
+        <label>EMAIL <span class="req">*</span></label>
         <div class="emailwrap"><input type="email" id="email" required placeholder="name@example.com" autocomplete="email"><span class="emark" id="emailMark" aria-hidden="true"></span></div>
         <span id="emailHint" role="status" aria-live="polite"></span>
-      </div>
-    </div>
-    <div class="row">
-      <div class="col" style="flex:1 1 100%">
-        <label id="msLabel">MEMBER STATUS <span class="req">*</span></label>
-        <div class="ms-opts" id="memberStatusGroup" role="radiogroup" aria-labelledby="msLabel">
-          <label class="ms-opt"><input type="radio" name="memberStatus" id="msFull" value="FULL-FLEDGED"><span>Full-Fledged</span></label>
-          <label class="ms-opt"><input type="radio" name="memberStatus" id="msProb" value="PROBATIONARY (UNRIT)"><span>Probationary (Unrit)</span></label>
-        </div>
-        <div id="msYearWrap" style="display:none;margin-top:12px">
-          <label for="fullFledgedYear">YEAR FULL-FLEDGED (1968 TO PRESENT) <span class="req">*</span></label>
-          <input type="text" id="fullFledgedYear" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" list="msYears" placeholder="e.g. 2015" autocomplete="off">
-          <datalist id="msYears"></datalist>
-        </div>
       </div>
     </div>
     <div class="row">
@@ -389,17 +375,17 @@ textarea{resize:vertical;min-height:84px}
     <section class="sec"><h2><span class="hb"><i class="ico ico-bolt"></i></span>FRATERNAL / SORORAL INFORMATION</h2>
     <div class="row">
       <div class="col">
-        <label>ALEXIS NAME / LADY ALEXIS *</label>
+        <label>ALEXIS NAME / LADY ALEXIS <span class="req">*</span></label>
         <input type="text" id="alexisName">
       </div>
       <div class="col">
-        <label>BATCH NAME *</label>
+        <label>BATCH NAME <span class="req">*</span></label>
         <input type="text" id="batchName">
       </div>
     </div>
     <div class="row">
       <div class="col">
-        <label>CHAPTER INITIATED / ROOT CHAPTER *</label>
+        <label>CHAPTER INITIATED / ROOT CHAPTER <span class="req">*</span></label>
         <select id="chapterInitiated">
           <option value="">-- SELECT CHAPTER --</option>
           <option>Initiated Outside Dipolog City Council</option>
@@ -440,17 +426,31 @@ textarea{resize:vertical;min-height:84px}
         <input type="text" id="rootChapterOutside" maxlength="150" autocomplete="off" style="display:none;margin-top:8px" placeholder="Please indicate your Root Chapter, City/Municipal Council, Provincial Council">
       </div>
       <div class="col">
-        <label>DATE INITIATED *</label>
+        <label>DATE INITIATED <span class="req">*</span></label>
         <input type="date" id="dateInitiated">
       </div>
     </div>
     <div class="row">
+      <div class="col" style="flex:1 1 100%">
+        <label id="msLabel">MEMBER STATUS <span class="req">*</span></label>
+        <div class="ms-opts" id="memberStatusGroup" role="radiogroup" aria-labelledby="msLabel">
+          <label class="ms-opt"><input type="radio" name="memberStatus" id="msFull" value="FULL-FLEDGED"><span>Full-Fledged</span></label>
+          <label class="ms-opt"><input type="radio" name="memberStatus" id="msProb" value="PROBATIONARY (UNRIT)"><span>Probationary (Unrit)</span></label>
+        </div>
+        <div id="msYearWrap" style="display:none;margin-top:12px">
+          <label for="fullFledgedYear">YEAR FULL-FLEDGED (1968 TO PRESENT) <span class="req">*</span></label>
+          <input type="text" id="fullFledgedYear" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" list="msYears" placeholder="e.g. 2015" autocomplete="off">
+          <datalist id="msYears"></datalist>
+        </div>
+      </div>
+    </div>
+    <div class="row">
       <div class="col">
-        <label>GT / GLT DURING IR *</label>
+        <label>GT / GLT DURING IR <span class="req">*</span></label>
         <input type="text" id="gltDuringIR" placeholder="Pls put a Salutation Bro. or Sis. before his/her name">
       </div>
       <div class="col">
-        <label>MWW / LMWW DURING IR *</label>
+        <label>MWW / LMWW DURING IR <span class="req">*</span></label>
         <input type="text" id="mwwDuringIR" placeholder="Pls put a Salutation Bro. or Sis. before his/her name">
       </div>
     </div>
