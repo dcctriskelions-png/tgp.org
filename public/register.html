@@ -833,7 +833,7 @@ function saveRecord() {
     batchName: document.getElementById('batchName').value.trim(),
     chapterInitiated: chapterInitiatedValue(),
     dateInitiated: document.getElementById('dateInitiated').value,
-    gltDuringIR: document.getElementById('gltDuringIR').value.trim(),
+    gtDuringIR: document.getElementById('gltDuringIR').value.trim(),
     mwwDuringIR: document.getElementById('mwwDuringIR').value.trim(),
     chairmanDuringIR: document.getElementById('chairmanDuringIR').value.trim(),
     ggDuringIR: document.getElementById('ggDuringIR').value.trim(),
@@ -896,7 +896,7 @@ function saveRecord() {
 
   if (!data.lastName || !data.firstName || !data.mobile || !data.email ||
       !data.alexisName || !data.batchName || !data.chapterInitiated ||
-      !data.dateInitiated || !data.gltDuringIR || !data.mwwDuringIR) {
+      !data.dateInitiated || !data.gtDuringIR || !data.mwwDuringIR) {
     showMessage('FILL ALL REQUIRED FIELDS FIRST', 'error');
     btn.disabled = false;
     btn.textContent = label;
