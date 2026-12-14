@@ -284,7 +284,8 @@ body.app{display:flex;min-height:100vh}
     padding:6px max(4px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px))!important}
   body.app #side .navs .nav:not(#out){flex:1 1 0!important;min-width:0;min-height:56px;margin:0;padding-left:1px!important;padding-right:1px!important;border-radius:0!important}
   body.app #side .navs .nav>span.s{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(8px,2.6vw,11px)!important}
-  body.app #side .navs .nav .ico{font-size:clamp(17px,5.4vw,22px)!important}
+  body.app #side .navs .nav .ico,body.app #side .navs .nav>span.an-ico{font-size:clamp(17px,5.4vw,22px)!important}
+  body.app #side .navs .nav .an-ico svg{width:1.15em;height:1.15em}
 }
 </style>
 <style id="dock-logout">
@@ -295,7 +296,7 @@ body.app{display:flex;min-height:100vh}
     border:0!important;border-radius:0!important;background:transparent!important}
   body.app #side .navs #out span{display:block!important;max-width:100%;overflow:hidden;white-space:nowrap;font-size:clamp(8px,2.6vw,11px)!important}
   body.app #side .navs .nav{letter-spacing:0!important}
-  @media(max-width:360px){body.app #side .navs{gap:0!important;padding-left:1px!important;padding-right:1px!important}body.app #side .navs .nav>span{font-size:8px!important}}
+  @media(max-width:360px){body.app #side .navs{gap:0!important;padding-left:1px!important;padding-right:1px!important}body.app #side .navs .nav>span:not(.an-ico){font-size:8px!important}}
   /* free the space the top button used */
   body.app #side{padding-right:14px!important}
   body.app #aview>.ph,body.app #gview>.ph{padding-right:0!important}
