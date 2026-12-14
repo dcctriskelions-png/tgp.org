@@ -498,6 +498,9 @@ textarea{resize:vertical;min-height:84px}
     <section class="sec"><h2><span class="hb"><i class="ico ico-camera"></i></span>PHOTO <span class="req">*</span></h2>
     <div>
       <input type="file" id="photoFile" accept="image/*" onchange="previewPhoto(this)">
+      <button type="button" class="btn dark btn-ic ico-camera" id="selfieBtn" style="margin-top:10px" onclick="document.getElementById('selfieFile').click()">Selfie Photo</button>
+      <input type="file" id="selfieFile" accept="image/*" capture="user" onchange="useSelfie(this)" style="display:none">
+      <br>
       <img id="photoPreview" alt="Preview">
       <input type="hidden" id="photoUrl">
       <div id="photoMsg" class="message" style="margin:8px 0 0;"></div>
@@ -601,7 +604,7 @@ let EXISTING_RECORD_VIEW = false;
 let EDIT_HAD_ID = false;
 function setFormMode(mode) {
   const formFields = document.querySelectorAll('#memberId,#lastName,#firstName,#middleName,#gender,#dob,#bloodType,#civilStatus,#mobile,#email,#msFull,#msProb,#fullFledgedYear,#alexisName,#batchName,#chapterInitiated,#dateInitiated,#gltDuringIR,#mwwDuringIR,#chairmanDuringIR,#ggDuringIR,#photoUrl,#employmentInfo');
-  const containers = document.querySelectorAll('#posContainer input,#posContainer select,#posContainer button,#affContainer input,#affContainer select,#affContainer button,#photoFile');
+  const containers = document.querySelectorAll('#posContainer input,#posContainer select,#posContainer button,#affContainer input,#affContainer select,#affContainer button,#photoFile,#selfieBtn,#selfieFile');
   const locked = mode === 'view';
   addrLock(locked);
   formFields.forEach(el => { if (el.id === 'memberId') { el.disabled = false; el.readOnly = true; } else { el.disabled = locked; el.readOnly = locked; } });
@@ -784,6 +787,14 @@ function resetForm() {
   resetAff();
   syncRootOutside();
 }
+// "Selfie Photo": opens the phone's front camera, then saves the shot the same way as a chosen file
+function useSelfie(input) {
+  if (!input.files || !input.files[0]) return;              // camera closed without a photo: keep the current one
+  document.getElementById('photoFile').value = '';
+  previewPhoto(input);
+  input.value = '';                                         // allows another retake
+}
+
 function photoMessage(text, type) {
   const box = document.getElementById('photoMsg');
   box.textContent = text;
