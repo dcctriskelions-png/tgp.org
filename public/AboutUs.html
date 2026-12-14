@@ -270,6 +270,19 @@ function goLogin() { tgpClear(); location.href = 'MemberLogin.html'; }
 <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png">
 <script src="announce.js" defer></script>
 <style id="ico-file">.ico-file{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2.5H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 2.5V8h5'/%3E%3Cpath d='M9 13h6'/%3E%3Cpath d='M9 17h6'/%3E%3C/svg%3E")}</style>
+<style id="dock-flat">
+/* Phone navigation: flush to the screen edges, square corners */
+@media(max-width:820px){
+  body.app{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))!important}
+  body.app #side .navs{display:flex!important;flex-direction:row!important;flex-wrap:nowrap;align-items:stretch;
+    left:0!important;right:0!important;bottom:0!important;width:100%!important;max-width:none;box-sizing:border-box;margin:0;
+    gap:2px!important;min-height:0;border-radius:0!important;border-width:1px 0 0!important;
+    padding:6px max(4px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px))!important}
+  body.app #side .navs .nav:not(#out){flex:1 1 0!important;min-width:0;min-height:56px;margin:0;padding-left:1px!important;padding-right:1px!important;border-radius:0!important}
+  body.app #side .navs .nav>span.s{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(8px,2.6vw,11px)!important}
+  body.app #side .navs .nav .ico{font-size:clamp(17px,5.4vw,22px)!important}
+}
+</style>
 </head>
 <body class="app">
 <aside id="side">
