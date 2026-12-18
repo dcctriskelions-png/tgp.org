@@ -886,6 +886,13 @@ function saveRecord() {
     xPrompt(dobErr.t, dobErr.m, function () { var d = document.getElementById('dob'); d.value = ''; d.focus(); });
     return;
   }
+  const ffErr = ffProblem();                                  // Full-Fledged year must not be before the year initiated
+  if (ffErr) {
+    btn.disabled = false;
+    btn.textContent = label;
+    xPrompt(ffErr.t, ffErr.m, function () { var y = document.getElementById('fullFledgedYear'); y.value = ''; y.focus(); });
+    return;
+  }
   const posErr = checkPositions();
   if (posErr) {
     showMessage(posErr, 'error');
@@ -940,6 +947,7 @@ function saveRecord() {
         showMessage((r && r.message) || 'SAVE FAILED. Please try again.', 'error');
         if (r && r.duplicate) xPrompt('ALREADY REGISTERED', r.message);
         else if (r && r.dobError) xPrompt('CHECK YOUR DATE OF BIRTH', r.message, function () { var d = document.getElementById('dob'); d.value = ''; d.focus(); });
+        else if (r && r.ffError) xPrompt('CHECK YOUR FULL-FLEDGED YEAR', r.message, function () { var y = document.getElementById('fullFledgedYear'); y.value = ''; y.focus(); });
         return;
       }
       resetForm(true);
@@ -1090,6 +1098,38 @@ function dobProblem(v) {
     var y = String(dob.value).split('-')[0];
     if (y.length >= 4 && +y >= 1000) check(); else show(null);
   });
+})();
+</script>
+
+<script>
+/* ---- YEAR FULL-FLEDGED must not be before the year of DATE INITIATED ---- */
+function ffProblem() {
+  if (typeof msValue !== 'function' || msValue() !== 'FULL-FLEDGED') return null;
+  var y = msYear(), di = String(document.getElementById('dateInitiated').value || '');
+  var iy = di.split('-')[0];
+  if (!y || iy.length !== 4) return null;
+  if (+y < +iy) return { t: 'YEAR FULL-FLEDGED IS TOO EARLY', m: 'You entered ' + y + ' as your Full-Fledged year, but your Date Initiated is in ' + iy + '. A member cannot be Full-Fledged before being initiated. The year must be ' + iy + ' or later. Please correct it.' };
+  return null;
+}
+(function () {
+  var yr = document.getElementById('fullFledgedYear'), di = document.getElementById('dateInitiated');
+  if (!yr || !di) return;
+  var busy = false;
+  function check(source) {
+    if (busy) return;
+    var p = ffProblem();
+    yr.classList.toggle('dob-bad', !!p && source === 'year');
+    if (!p) return;
+    busy = true;
+    xPrompt(p.t, p.m, function () {
+      busy = false;
+      var el = source === 'date' ? di : yr;
+      el.value = ''; el.classList.remove('dob-bad'); el.focus();
+    });
+  }
+  yr.addEventListener('input', function () { if (yr.value.length === 4) check('year'); });
+  yr.addEventListener('blur', function () { check('year'); });
+  di.addEventListener('change', function () { if (String(di.value).split('-')[0].length === 4 && yr.value.length === 4) check('date'); });
 })();
 </script>
 </body>
