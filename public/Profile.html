@@ -364,7 +364,7 @@ function renderMultiValue(id, text) {
     container.textContent = items[0].toUpperCase();
   } else {
     container.innerHTML = items.map(item =>
-      '<div class="multi-item">' + item.toUpperCase() + '</div>'
+      '<div class="multi-item">' + item.toUpperCase().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</div>'
     ).join('');
   }
 }
