@@ -521,6 +521,7 @@ textarea{resize:vertical;min-height:84px}
         <li><b>Photo</b> and <b>employment / self-employment information</b>.</li>
         <li><b>Activity records:</b> attendance (Time In / Time Out) and messages you send through the app.</li>
         <li><b>Technical data:</b> login and session information needed to keep your account secure and, if you turn on phone notifications, the notification address of your device.</li>
+        <li><b>Security records:</b> to stop bogus applications, we record refused or suspicious submissions (what was typed, the name, e-mail and mobile number given, the time, and a random number that identifies the browser).</li>
       </ul>
       <p>Some of this is <b>sensitive personal information</b> under Section 3(l) of the Act (for example date of birth, civil status and blood type). We process it only with your consent. Please give only true and accurate information about yourself.</p>
 
@@ -588,6 +589,7 @@ textarea{resize:vertical;min-height:84px}
     <div class="pn-hint">Scroll the box above to read the whole notice.</div>
     <label class="pn-ck" id="privacyLabel" for="privacyAgree"><input type="checkbox" id="privacyAgree"><span>I have <b>read and understood the Privacy Notice</b>, and I consent to the collection and processing of my personal information, including sensitive personal information, as described in it, in accordance with the Data Privacy Act of 2012 (Republic Act No. 10173). <em>(Required)</em></span></label>
     </section>
+    <div aria-hidden="true" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden"><label for="moreInfo">Leave this box empty</label><input type="text" id="moreInfo" name="moreInfo" tabindex="-1" autocomplete="off"></div>
     <button type="button" class="btn btn-primary btn-ic ico-save" id="saveBtn" onclick="saveRecord()">REGISTER</button>
     <button type="button" class="btn btn-danger btn-ic ico-refresh" onclick="resetForm()">RESET</button>
   </div>
@@ -838,6 +840,19 @@ function emailCheck() {
 }
 document.getElementById('email').addEventListener('blur', emailCheck);
 document.getElementById('email').addEventListener('input', function () { if (EM.state) emailShow('', ''); });
+/* ---- Security details sent with the form. The real checks are on the server (Code.gs, SECURITY section). ---- */
+var FORM_OPENED = Date.now();
+function deviceId() {                                       // a random number kept on this phone / computer, so repeated bogus applications can be recognized
+  try {
+    var k = 'dccDevice', v = localStorage.getItem(k);
+    if (!v) { v = Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(16)), function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); localStorage.setItem(k, v); }
+    return v;
+  } catch (e) { return ''; }
+}
+(function () {                                              // same limits as the server
+  var max = { lastName: 80, firstName: 80, middleName: 80, email: 120, alexisName: 100, batchName: 150, gltDuringIR: 140, mwwDuringIR: 140, chairmanDuringIR: 140, ggDuringIR: 140, employmentInfo: 1000 };
+  Object.keys(max).forEach(function (id) { document.getElementById(id).maxLength = max[id]; });
+})();
 function saveRecord() {
   const addrErr = addrError();
   if (addrErr) { showMessage(addrErr, 'error'); return; }
@@ -881,6 +896,9 @@ function saveRecord() {
     fullAddress: addrValue(),
     chapterAffiliated: aff.list,
     activeChapters: aff.active,
+    moreInfo: document.getElementById('moreInfo').value,
+    fillMs: Date.now() - FORM_OPENED,
+    deviceId: deviceId(),
     privacyConsent: true,
     privacyConsentAt: new Date().toISOString()
   };
@@ -983,6 +1001,7 @@ function saveRecord() {
       if (!r || !r.success) {
         showMessage((r && r.message) || 'SAVE FAILED. Please try again.', 'error');
         if (r && r.duplicate) xPrompt('ALREADY REGISTERED', r.message);
+        else if (r && r.refused) xPrompt('NOT ACCEPTED', String(r.message).replace(/^\u26A0\uFE0F?\s*/, ''));
         else if (r && r.dobError) xPrompt('CHECK YOUR DATE OF BIRTH', r.message, function () { var d = document.getElementById('dob'); d.value = ''; d.focus(); });
         else if (r && r.ffError) xPrompt('CHECK YOUR FULL-FLEDGED YEAR', r.message, function () { var y = document.getElementById('fullFledgedYear'); y.value = ''; y.focus(); });
         return;
