@@ -770,7 +770,9 @@ document.getElementById('st-modal').addEventListener('click', function (e) { if 
 function setAdmin(id, on) {
   var row = MROWS.filter(function (r) { return r[0] === id; })[0]; if (!row) return;
   var who = (row[2] + ' ' + row[1]).trim() + ' (' + id + ')';
-  var msg = on ? 'Make ' + who + ' an ADMIN?\n\nAn Admin can open the Dashboard: Members Master List, approve or decline members, suspend or expel members, post announcements to everyone, and manage About Us, Officers, Gallery and Files.\n\nThe new Admin logs in on the Admin Log-in page with the Member ID as Username and the birthdate (YYYY-MM-DD) as Password.'
+  var mail = String(row[MCOLS.indexOf('EMAIL')] || '').trim();
+  if (on && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) return alert(who + ' has no valid e-mail address on record. Admin log-in codes are sent by e-mail, so please add it first.');
+  var msg = on ? 'Make ' + who + ' an ADMIN?\n\nAn Admin can open the Dashboard: Members Master List, approve or decline members, suspend or expel members, post announcements to everyone, and manage About Us, Officers, Gallery and Files.\n\nThe new Admin types the Member ID on the Admin Log-in page and gets a 6-digit code at this e-mail address:\n' + mail + '\n\nIs this address correct?'
     : 'Remove Admin access from ' + who + '?';
   if (!confirm(msg)) return;
   google.script.run.withSuccessHandler(function (r) {
@@ -859,10 +861,32 @@ document.getElementById('mexp').onclick = function () {
 </script>
 </section>
   <section id="v-pending" class="view"><div class="ph"><span class="phi"><i class="ico ico-pending"></i></span><div><h1>Pending Members</h1><p class="muted">Review new applications, then approve or decline them.</p></div></div>
-<div class="note"><i class="ico ico-about"></i><div>Encoded members with no Member ID yet. Each one already has a complete Member ID: <b>7100 &ndash; Chapter Code &ndash; Year Initiated &ndash; Roll Number</b> (example 7100-001-2006-00001). Check it, then press <b>Approve</b> to give the member that ID, move them to the Master List, and email them the ID. Press <b>Decline</b> to remove the application from this list.</div></div>
-<style>.idin{font:800 12.5px Consolas,"SFMono-Regular",monospace;letter-spacing:.3px;min-width:200px;width:auto}</style>
-<div class="bar"><span id="pmsg" class="chip"></span><button class="btn dark btn-ic ico-refresh" onclick="loadPending()">Refresh</button></div>
+<div class="note"><i class="ico ico-about"></i><div>Encoded members with no Member ID yet. Each one already has a complete Member ID: <b>7100 &ndash; Chapter Code &ndash; Year Initiated &ndash; Roll Number</b> (example 7100-001-2006-00001). Check it, then press <b>Approve</b> to give the member that ID, move them to the Master List, and email them the ID. Press <b>Decline</b> to remove the application from this list and choose the reply to send. Red rows look suspicious. For many bogus applications at once, tick them and press <b>Decline selected</b>.</div></div>
+<style>.idin{font:800 12.5px Consolas,"SFMono-Regular",monospace;letter-spacing:.3px;min-width:200px;width:auto}
+#pt tr.dc-row td{background:#fdeaea!important}
+.dc-flag{display:block;max-width:240px;margin-top:5px;font-size:11.5px;line-height:1.4;font-weight:700;color:#a02626;white-space:normal}
+.dc-ck{width:20px;height:20px;padding:0;accent-color:#a02626;cursor:pointer}
+#dc-modal{position:fixed;inset:0;z-index:99997;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px}
+#dc-modal .st-card{max-width:520px;max-height:calc(100dvh - 32px);overflow:auto;border-top-color:#a02626}
+#dc-modal .dc-o{display:flex;gap:10px;align-items:flex-start;margin:0 0 8px;padding:10px 12px;border:1px solid var(--g300);border-radius:10px;font:14px/1.4 var(--font);letter-spacing:0;text-transform:none;color:var(--ink);cursor:pointer}
+#dc-modal .dc-o:has(input:checked){border-color:var(--golddk);background:var(--goldwash)}
+#dc-modal .dc-o input{flex:none;width:18px;height:18px;margin:1px 0 0;padding:0;accent-color:#8a6d14}
+#dc-modal .dc-o small{display:block;margin-top:2px;font-size:12.5px;color:var(--g700)}
+#dc-pre{margin:4px 0 10px;padding:10px 12px;max-height:190px;overflow:auto;background:var(--g100);border-radius:10px;font-size:12.5px;line-height:1.5;white-space:pre-wrap}
+#dc-msg{min-height:18px;margin:6px 0;font-size:13px;font-weight:600;white-space:pre-line}
+</style>
+<div class="bar"><button class="btn red btn-ic ico-x" id="dc-sel" type="button" disabled>Decline selected</button><span id="pmsg" class="chip"></span><button class="btn dark btn-ic ico-refresh" onclick="loadPending()">Refresh</button></div>
 <div class="wrap"><table id="pt"></table></div>
+<div id="dc-modal" role="dialog" aria-modal="true" aria-labelledby="dc-title">
+  <div class="st-card">
+    <h3 id="dc-title">Decline application</h3>
+    <p id="dc-who" class="muted"></p>
+    <div id="dc-opts" role="radiogroup" aria-labelledby="dc-title"></div>
+    <div id="dc-pre" tabindex="0" aria-label="E-mail that will be sent"></div>
+    <div id="dc-msg" role="status"></div>
+    <div class="st-acts"><button class="btn red" id="dc-ok" type="button">Decline</button><button class="btn gray" id="dc-no" type="button">Cancel</button></div>
+  </div>
+</div>
 <script>
 var PROWS = [];
 var ID_FORMAT = /^7100-\d{3}-\d{4}-\d{5}$/;
@@ -870,18 +894,20 @@ function loadPending(quiet) {
   var t = document.getElementById('pt');
   if (quiet && document.activeElement && document.activeElement.className === 'idin') return;      // do not wipe an ID the admin is typing
   var typed = {}; if (quiet) Array.prototype.forEach.call(t.querySelectorAll('input.idin'), function (i) { typed[i.id] = i.value; });
+  var ticked = {}; if (quiet) dcTicked().forEach(function (x) { ticked[x.r + '|' + x.c[0]] = 1; });      // ticks survive the automatic refresh
   if (!quiet) t.innerHTML = '<tr><td>Loading...</td></tr>';
   google.script.run
     .withSuccessHandler(function (r) {
       if (r && r.expired) return expired();
       if (!r || !r.success) { if (!quiet) t.innerHTML = '<tr><td>' + esc((r && r.message) || 'Failed to load.') + '</td></tr>'; return; }
-      PROWS = r.rows;
+      PROWS = r.rows; DC_REPLIES = r.replies || [];
       document.getElementById('pcount').textContent = PROWS.length;
       document.getElementById('pmsg').textContent = PROWS.length + ' pending';
-      t.innerHTML = '<thead><tr>' + r.columns.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '<th>MEMBER ID</th><th>ACTION</th></tr></thead><tbody>' +
+      t.innerHTML = '<thead><tr><th><span class="ico ico-check" role="img" aria-label="Select"></span></th>' + r.columns.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '<th>MEMBER ID</th><th>ACTION</th></tr></thead><tbody>' +
         PROWS.map(function (x) {
           var ok = !!x.proposed;
-          return '<tr>' + x.c.map(function (v) { return '<td>' + esc(v) + '</td>'; }).join('') +
+          return '<tr' + (x.flag ? ' class="dc-row"' : '') + '><td><input type="checkbox" class="dc-ck" data-r="' + x.r + '"' + (ticked[x.r + '|' + x.c[0]] ? ' checked' : '') + ' aria-label="Select ' + esc(x.c[1] + ' ' + x.c[0]) + '"></td>' +
+            x.c.map(function (v, i) { return '<td>' + esc(v) + (i === 0 && x.flag ? '<span class="dc-flag">SUSPICIOUS: ' + esc(x.flag) + '</span>' : '') + '</td>'; }).join('') +
             '<td style="min-width:200px"><input id="pid' + x.r + '" value="' + esc(x.proposed) + '" placeholder="7100-000-0000-00000" size="22" ' +
             'class="idin">' +
             (x.note ? '<div style="font-size:11.5px;color:#a02626;margin-top:5px;max-width:260px;white-space:normal;line-height:1.4"><i class="ico ico-alert"></i> ' + esc(x.note) + '</div>' : '') + '</td>' +
@@ -889,6 +915,7 @@ function loadPending(quiet) {
             '<button class="btn red btn-ic ico-x" onclick="declineId(' + x.r + ')">Decline</button></td></tr>';
         }).join('') + '</tbody>';
       if (quiet) Object.keys(typed).forEach(function (k) { var i = document.getElementById(k); if (i && typed[k] !== i.value) i.value = typed[k]; });
+      dcSync();
     })
     .withFailureHandler(function (e) { if (quiet) return; t.innerHTML = '<tr><td>' + esc(e.message) + '</td></tr>'; })
     .getPending(TOKEN);
@@ -910,17 +937,62 @@ function assignId(rowNo) {
     .withFailureHandler(function (e) { alert(e.message); })
     .assignMemberId(TOKEN, rowNo, row.c[0], id);
 }
-function declineId(rowNo) {
-  var row = PROWS.filter(function (x) { return x.r === rowNo; })[0];
-  if (!confirm('Decline ' + row.c[1] + ' ' + row.c[0] + '?\n\nThey will be removed from this Pending list. The record stays in the sheet marked STATUS = DECLINED, and no email is sent.')) return;
-  google.script.run
-    .withSuccessHandler(function (res) {
-      if (res && res.expired) return expired();
-      if (res && res.success) { loadPending(); loadMaster(); } else alert((res && res.message) || 'Failed.');
-    })
-    .withFailureHandler(function (e) { alert(e.message); })
-    .declineMember(TOKEN, rowNo, row.c[0]);
+// ---- Decline: choose the reply, read it, send it. One application, or every ticked one. ----
+var DC_REPLIES = [], DC_ROWS = [];
+var DC_TEXT = { unverified: ['Could not verify', 'Polite. The applicant may register again.'], bogus: ['Bogus application', 'Firm. Blocks this e-mail and mobile number.'],
+  abusive: ['Insults or threats', 'Final notice. Blocks this e-mail and mobile number.'], '': ['No reply', 'Decline quietly. No e-mail is sent.'] };
+function dcTicked() {
+  var on = {}; Array.prototype.forEach.call(document.querySelectorAll('#pt .dc-ck:checked'), function (c) { on[c.dataset.r] = 1; });
+  return PROWS.filter(function (x) { return on[x.r]; });
 }
+function dcSync() {
+  var n = dcTicked().length, b = document.getElementById('dc-sel');
+  b.disabled = !n; b.textContent = n ? 'Decline selected (' + n + ')' : 'Decline selected';
+}
+function dcKind() { var r = document.querySelector('#dc-opts input:checked'); return r ? r.value : ''; }
+function dcPreview() {
+  var hit = DC_REPLIES.filter(function (x) { return x.kind === dcKind(); })[0], box = document.getElementById('dc-pre');
+  box.style.display = hit ? 'block' : 'none'; box.textContent = hit ? hit.text : ''; box.scrollTop = 0;
+}
+function dcOpen(rows) {
+  if (!rows.length) return;
+  if (rows.length > 20) return alert('Please select 20 applications or fewer at a time.');
+  DC_ROWS = rows;
+  document.getElementById('dc-title').textContent = rows.length > 1 ? 'Decline ' + rows.length + ' applications' : 'Decline application';
+  document.getElementById('dc-who').textContent = rows.map(function (x) { return x.c[1] + ' ' + x.c[0]; }).join(', ');
+  document.getElementById('dc-opts').innerHTML = DC_REPLIES.map(function (x) { return x.kind; }).concat(['']).map(function (k, i) {
+    var t = DC_TEXT[k] || [k, '']; return '<label class="dc-o"><input type="radio" name="dcKind" value="' + esc(k) + '"' + (i === 0 ? ' checked' : '') + '><span><b>' + esc(t[0]) + '</b><small>' + esc(t[1]) + '</small></span></label>';
+  }).join('');
+  document.getElementById('dc-msg').textContent = ''; document.getElementById('dc-ok').disabled = false; document.getElementById('dc-ok').style.display = ''; document.getElementById('dc-no').textContent = 'Cancel';
+  dcPreview(); document.getElementById('dc-modal').style.display = 'flex';
+  document.querySelector('#dc-opts input').focus();
+}
+function dcClose() { if (document.getElementById('dc-no').disabled) return; document.getElementById('dc-modal').style.display = 'none'; DC_ROWS = []; }
+function declineId(rowNo) { dcOpen(PROWS.filter(function (x) { return x.r === rowNo; })); }
+document.getElementById('dc-sel').onclick = function () { dcOpen(dcTicked()); };
+document.getElementById('dc-no').onclick = dcClose;
+document.getElementById('dc-opts').addEventListener('change', dcPreview);
+document.getElementById('pt').addEventListener('change', function (e) { if (e.target.classList.contains('dc-ck')) dcSync(); });
+document.getElementById('dc-modal').addEventListener('click', function (e) { if (e.target === this) dcClose(); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.getElementById('dc-modal').style.display === 'flex') dcClose(); });
+document.getElementById('dc-ok').onclick = function () {
+  var ok = this, no = document.getElementById('dc-no'), msg = document.getElementById('dc-msg'), rows = DC_ROWS, kind = dcKind();
+  function say(t, bad) { msg.style.color = bad ? '#991b1b' : '#166534'; msg.textContent = t; }
+  ok.disabled = no.disabled = true; msg.style.color = '#555'; msg.textContent = 'Declining' + (kind ? ' and sending the reply' : '') + '...';
+  google.script.run.withSuccessHandler(function (r) {
+    ok.disabled = no.disabled = false;
+    if (r && r.expired) return expired();
+    if (!r || !r.success) return say((r && r.message) || 'Failed.', true);
+    var trouble = r.results.filter(function (x) { return !x.ok || (kind && x.note !== 'reply sent'); });
+    loadPending(); loadMaster();
+    if (!trouble.length) return dcClose();
+    say((r.results.length - trouble.length) + ' of ' + r.results.length + ' done with no problem. Please check:\n' + trouble.map(function (x) {
+      var p = rows.filter(function (y) { return y.r === x.r; })[0]; return (p ? p.c[1] + ' ' + p.c[0] : 'Row ' + x.r) + ': ' + (x.ok ? 'declined, ' : 'NOT declined. ') + x.note;
+    }).join('\n'), true);
+    ok.style.display = 'none'; no.textContent = 'Close';
+  }).withFailureHandler(function (e) { ok.disabled = no.disabled = false; say((e && e.message) || 'Failed.', true); })
+    .declineWithReply(TOKEN, rows.map(function (x) { return { r: x.r, last: x.c[0] }; }), kind);
+};
 </script></section><section id="v-about" class="view"><div class="ph"><span class="phi"><i class="ico ico-about"></i></span><div><h1>About Us &mdash; Manage Content</h1><p class="muted">Whatever you save here appears on the About Us page that members see after they log in. Write and format it like in Microsoft Word.</p></div></div>
 <style>
 .rtbar{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:8px;background:linear-gradient(180deg,#1b1b1e,#0e0e10);border:1px solid #000;border-radius:var(--rs) var(--rs) 0 0;box-shadow:inset 0 -2px 0 rgba(212,175,55,.5);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
