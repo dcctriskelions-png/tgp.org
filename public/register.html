@@ -285,6 +285,27 @@ textarea{resize:vertical;min-height:84px}
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png">
+<style>
+/* ---- mobile number with country code, and BRO. / SIS. in front of the officer names ---- */
+.mobwrap,.salwrap{display:flex;gap:8px;align-items:stretch}
+.mobwrap>input,.salwrap>input{flex:1;min-width:0}
+.mobcc{position:relative;flex:none;display:flex;align-items:center;gap:7px;padding:0 11px;border:1px solid var(--g300);border-radius:var(--rs);background:#fff;font:700 14px var(--font);white-space:nowrap}
+.mobcc::after{content:"";width:7px;height:7px;margin-top:-4px;border:solid var(--golddk2);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.mobcc select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.mobcc:focus-within{border-color:var(--gold);box-shadow:0 0 0 3px rgba(212,175,55,.26)}
+.salpick{flex:none;display:flex;border:1px solid var(--g300);border-radius:var(--rs);overflow:hidden;background:#fff}
+.salpick label{position:relative;display:flex;align-items:center;margin:0;padding:0 11px;font:700 12.5px var(--font);letter-spacing:.02em;color:var(--g600);cursor:pointer}
+.salpick label+label{border-left:1px solid var(--g300)}
+.salpick input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.salpick label:has(input:checked){background:var(--gold);color:#17130a}
+.salpick:focus-within{border-color:var(--gold);box-shadow:0 0 0 3px rgba(212,175,55,.26)}
+.fldhint{display:block;margin-top:6px;font-size:12.5px;line-height:1.4;font-weight:700;color:#a02626}
+.fldhint:empty{display:none}
+.view-locked .mobcc,.view-locked .salpick{background:var(--g100);color:var(--g600)}
+.view-locked .mobcc select:disabled,.view-locked .salpick input:disabled{opacity:0;cursor:not-allowed}
+.view-locked .fldhint{display:none}
+#chapterInitiated option:disabled{color:#a9a9b1}
+</style>
 </head>
 <body class="form">
   <header class="hero"><span class="logos " aria-hidden="true"><span class="lg lg-phi"></span><span class="lg lg-sigma"></span><span class="lg lg-tao"></span><span class="lg lg-tym"></span></span><h1>Tau Gamma Phi &amp; Tau Gamma Sigma<span>Membership Database System</span></h1><p>Dipolog City Council</p></header>
@@ -353,7 +374,11 @@ textarea{resize:vertical;min-height:84px}
       </div>
       <div class="col">
         <label>MOBILE <span class="req">*</span></label>
-        <input type="tel" id="mobile">
+        <div class="mobwrap">
+          <div class="mobcc"><span id="mobileCCText" aria-hidden="true">PH +63</span><select id="mobileCC" aria-label="Country code"></select></div>
+          <input type="tel" id="mobile" autocomplete="tel" aria-label="Mobile number" placeholder="917 123 4567">
+        </div>
+        <span id="mobileHint" class="fldhint" role="status"></span>
       </div>
     </div>
     <div class="row">
@@ -418,10 +443,10 @@ textarea{resize:vertical;min-height:84px}
           <option>Sta. Isabel Community Chapter</option>
           <option>St Vincent's College Inc Chapter</option>
           <option>TGS Dipolog City Chapter</option>
-          <option>Triskelion League of Elders</option>
+          <option disabled>Triskelion League of Elders</option>
           <option>Turno Community Chapter</option>
-          <option>ZN TRILEG</option>
-          <option>St. Vincent's College - TAO, Inc.</option>
+          <option disabled>ZN TRILEG</option>
+          <option disabled>St. Vincent's College - TAO, Inc.</option>
         </select>
         <input type="text" id="rootChapterOutside" maxlength="150" autocomplete="off" style="display:none;margin-top:8px" placeholder="Please indicate your Root Chapter, City/Municipal Council, Provincial Council">
       </div>
@@ -447,11 +472,11 @@ textarea{resize:vertical;min-height:84px}
     <div class="row">
       <div class="col">
         <label>GT / GLT DURING IR <span class="req">*</span></label>
-        <input type="text" id="gltDuringIR" placeholder="Pls put a Salutation Bro. or Sis. before his/her name">
+        <input type="text" id="gltDuringIR">
       </div>
       <div class="col">
         <label>MWW / LMWW DURING IR <span class="req">*</span></label>
-        <input type="text" id="mwwDuringIR" placeholder="Pls put a Salutation Bro. or Sis. before his/her name">
+        <input type="text" id="mwwDuringIR">
       </div>
     </div>
     <div class="row">
@@ -709,6 +734,8 @@ function resetForm(keepMessage) {
   resetAff();
   document.getElementById('privacyAgree').checked = false;
   document.getElementById('privacyLabel').classList.remove('pn-err');
+  mobileSync();
+  officerClearHints();
   syncRootOutside();
 }
 
@@ -838,16 +865,16 @@ function saveRecord() {
     gender: document.getElementById('gender').value.trim(),
     dob: document.getElementById('dob').value,
     civilStatus: document.getElementById('civilStatus').value,
-    mobile: document.getElementById('mobile').value.trim(),
+    mobile: mobileValue(),
     email: document.getElementById('email').value.trim(),
     alexisName: document.getElementById('alexisName').value.trim(),
     batchName: document.getElementById('batchName').value.trim(),
     chapterInitiated: chapterInitiatedValue(),
     dateInitiated: document.getElementById('dateInitiated').value,
-    gtDuringIR: document.getElementById('gltDuringIR').value.trim(),
-    mwwDuringIR: document.getElementById('mwwDuringIR').value.trim(),
-    chairmanDuringIR: document.getElementById('chairmanDuringIR').value.trim(),
-    ggDuringIR: document.getElementById('ggDuringIR').value.trim(),
+    gtDuringIR: officerValue('gltDuringIR'),
+    mwwDuringIR: officerValue('mwwDuringIR'),
+    chairmanDuringIR: officerValue('chairmanDuringIR'),
+    ggDuringIR: officerValue('ggDuringIR'),
     positionHeld: collectPositions(),
     photoUrl: document.getElementById('photoUrl').value,
     employmentInfo: document.getElementById('employmentInfo').value.trim(),
@@ -920,6 +947,16 @@ function saveRecord() {
     return;
   }
 
+  const mobErr = mobileError(), noSal = officerMissing();     // correct mobile number, and BRO. / SIS. for every officer named
+  if (mobErr || noSal) {
+    const bad = document.getElementById(mobErr ? 'mobile' : noSal);
+    showMessage(mobErr || 'CHOOSE BRO. OR SIS. FOR ' + bad.getAttribute('aria-label') + '.', 'error');
+    bad.classList.add('fld-err');
+    setTimeout(function () { bad.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 350);
+    btn.disabled = false;
+    btn.textContent = label;
+    return;
+  }
   if (!data.lastName || !data.firstName || !data.mobile || !data.email ||
       !data.alexisName || !data.batchName || !data.chapterInitiated ||
       !data.dateInitiated || !data.gtDuringIR || !data.mwwDuringIR) {
@@ -966,6 +1003,129 @@ document.getElementById('chapterInitiated').addEventListener('change', syncAffFi
 document.getElementById('chapterInitiated').addEventListener('change', syncRootOutside);
 syncRootOutside();
 syncAffFirstRow();
+</script>
+<script>
+/* ---- MOBILE: country code list + number. Saved as "+63 917 123 4567". Philippines must stay FIRST (it is the default). ----
+   To add a country, add a line: ['two-letter code', 'Name', 'dial code'].  */
+var MOBILE_COUNTRIES = [
+  ['PH', 'Philippines', '63'],
+  ['AR', 'Argentina', '54'], ['AU', 'Australia', '61'], ['AT', 'Austria', '43'], ['BH', 'Bahrain', '973'], ['BD', 'Bangladesh', '880'],
+  ['BE', 'Belgium', '32'], ['BR', 'Brazil', '55'], ['BN', 'Brunei', '673'], ['KH', 'Cambodia', '855'], ['CL', 'Chile', '56'],
+  ['CN', 'China', '86'], ['CY', 'Cyprus', '357'], ['CZ', 'Czech Republic', '420'], ['DK', 'Denmark', '45'], ['EG', 'Egypt', '20'],
+  ['FI', 'Finland', '358'], ['FR', 'France', '33'], ['DE', 'Germany', '49'], ['GR', 'Greece', '30'], ['HK', 'Hong Kong', '852'],
+  ['IN', 'India', '91'], ['ID', 'Indonesia', '62'], ['IE', 'Ireland', '353'], ['IL', 'Israel', '972'], ['IT', 'Italy', '39'],
+  ['JP', 'Japan', '81'], ['JO', 'Jordan', '962'], ['KW', 'Kuwait', '965'], ['LA', 'Laos', '856'], ['LB', 'Lebanon', '961'],
+  ['MO', 'Macau', '853'], ['MY', 'Malaysia', '60'], ['MV', 'Maldives', '960'], ['MT', 'Malta', '356'], ['MX', 'Mexico', '52'],
+  ['MM', 'Myanmar', '95'], ['NP', 'Nepal', '977'], ['NL', 'Netherlands', '31'], ['NZ', 'New Zealand', '64'], ['NG', 'Nigeria', '234'],
+  ['NO', 'Norway', '47'], ['OM', 'Oman', '968'], ['PK', 'Pakistan', '92'], ['PW', 'Palau', '680'], ['PG', 'Papua New Guinea', '675'],
+  ['PL', 'Poland', '48'], ['PT', 'Portugal', '351'], ['QA', 'Qatar', '974'], ['RO', 'Romania', '40'], ['RU', 'Russia', '7'],
+  ['SA', 'Saudi Arabia', '966'], ['SG', 'Singapore', '65'], ['ZA', 'South Africa', '27'], ['KR', 'South Korea', '82'], ['ES', 'Spain', '34'],
+  ['LK', 'Sri Lanka', '94'], ['SE', 'Sweden', '46'], ['CH', 'Switzerland', '41'], ['TW', 'Taiwan', '886'], ['TH', 'Thailand', '66'],
+  ['TL', 'Timor-Leste', '670'], ['TR', 'Turkey', '90'], ['AE', 'United Arab Emirates', '971'], ['GB', 'United Kingdom', '44'],
+  ['US', 'United States / Canada', '1'], ['VN', 'Vietnam', '84'],
+  ['OTHER', 'Other country (type + and the code)', '']
+];
+function mobileCountry(iso) { return MOBILE_COUNTRIES.filter(function (c) { return c[0] === iso; })[0] || MOBILE_COUNTRIES[0]; }
+// Reads any way of writing a number (0917..., 917..., 63917..., +63 917..., 0063...) -> { iso, num, ok }. num is what goes in the box.
+function mobileRead(text, iso) {
+  var s = String(text == null ? '' : text).trim(), d = s.replace(/\D/g, ''), hit;
+  if (!s) return { iso: iso, num: '', ok: false };
+  if (/[^\d\s()+.\-]/.test(s) || s.lastIndexOf('+') > 1) return { iso: iso, num: s, ok: false };      // letters or two numbers: leave it as typed
+  if (/^\(?\+/.test(s) || /^00/.test(s)) {
+    d = d.replace(/^00/, '');
+    hit = MOBILE_COUNTRIES.filter(function (c) { return c[2] && d.indexOf(c[2]) === 0; })[0];
+    if (!hit) return { iso: 'OTHER', num: '+' + d, ok: /^[1-9]\d{7,14}$/.test(d) };
+    iso = hit[0]; d = d.slice(hit[2].length);
+  }
+  if (iso === 'OTHER') return { iso: iso, num: s, ok: false };                                        // the + and country code are missing
+  if (iso === 'PH') {
+    var m = /^(?:0|63|630)?(9\d{9})$/.exec(d);
+    return m ? { iso: iso, num: m[1].replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3'), ok: true } : { iso: iso, num: s.charAt(0) === '+' ? d : s, ok: false };
+  }
+  if (iso !== 'IT') d = d.replace(/^0/, '');                                                          // the 0 used inside the country is dropped after a country code
+  var total = mobileCountry(iso)[2].length + d.length;
+  return { iso: iso, num: d, ok: d.length >= 6 && total >= 8 && total <= 15 };
+}
+function mobileNow() { return mobileRead(document.getElementById('mobile').value, document.getElementById('mobileCC').value); }
+function mobileValue() {                             // the text saved in the MOBILE column
+  var r = mobileNow(), dial = mobileCountry(r.iso)[2];
+  return r.ok ? (dial ? '+' + dial + ' ' : '') + r.num : document.getElementById('mobile').value.trim();
+}
+function mobileError() {                             // '' when fine (an empty box is caught by the required-fields check)
+  var r = mobileNow();
+  if (!r.num || r.ok) return '';
+  if (r.iso === 'PH') return 'MOBILE: ENTER ONE PHILIPPINE MOBILE NUMBER, 10 DIGITS STARTING WITH 9 (EXAMPLE: 917 123 4567). FOR A NUMBER ABROAD, CHANGE THE COUNTRY CODE.';
+  if (r.iso === 'OTHER') return 'MOBILE: TYPE + AND THE COUNTRY CODE BEFORE THE NUMBER (EXAMPLE: +355 69 123 4567).';
+  return 'MOBILE: PLEASE CHECK THE NUMBER FOR ' + mobileCountry(r.iso)[1].toUpperCase() + ' (+' + mobileCountry(r.iso)[2] + ').';
+}
+function mobileSync() {                              // country shown beside the box, and the example inside it
+  var c = mobileCountry(document.getElementById('mobileCC').value);
+  document.getElementById('mobileCCText').textContent = c[2] ? c[0] + ' +' + c[2] : 'Other';
+  document.getElementById('mobile').placeholder = c[0] === 'PH' ? '917 123 4567' : c[2] ? 'Mobile number' : '+355 69 123 4567';
+  document.getElementById('mobileHint').textContent = '';
+}
+function mobileSet(saved) {                          // fill from a saved record, old or new way of writing
+  var r = mobileRead(saved, 'PH');
+  document.getElementById('mobileCC').value = r.iso;
+  document.getElementById('mobile').value = r.num;
+  mobileSync();
+}
+(function () {
+  var cc = document.getElementById('mobileCC'), box = document.getElementById('mobile');
+  MOBILE_COUNTRIES.forEach(function (c) { cc.add(new Option(c[1] + (c[2] ? ' (+' + c[2] + ')' : ''), c[0])); });
+  function tidy() {
+    var r = mobileNow();
+    if (r.ok) { cc.value = r.iso; box.value = r.num; mobileSync(); }
+    document.getElementById('mobileHint').textContent = mobileError();
+  }
+  cc.addEventListener('change', function () { mobileSync(); tidy(); });
+  box.addEventListener('blur', tidy);
+  box.addEventListener('input', function () { document.getElementById('mobileHint').textContent = ''; box.classList.remove('fld-err'); });
+  mobileSync();
+})();
+
+/* ---- BRO. / SIS. for the officers during IR. The member taps one; typing "Bro." or "Sis." in the name box selects it too. ---- */
+var OFFICER_IDS = ['gltDuringIR', 'mwwDuringIR', 'chairmanDuringIR', 'ggDuringIR'];
+function salGet(id) { var r = document.querySelector('input[name="sal_' + id + '"]:checked'); return r ? r.value : ''; }
+function officerName(id) { return document.getElementById(id).value.replace(/\s+/g, ' ').trim(); }
+function officerNoName(t) { return /^(n\s*\.?\s*\/?\s*a\.?|none|unknown|not applicable|-+)$/i.test(t); }      // these need no salutation
+function officerTake(id, done) {                     // moves a typed Bro. / Sis. from the name box to the buttons
+  var box = document.getElementById(id), v = box.value, m, sal = '';
+  if (done) v = v.replace(/\s+/g, ' ').trim().replace(/^(bro|sis)$/i, '$1.');
+  while ((m = /^\s*(bro(?:ther)?|sis(?:ter)?|br)(?:\s*[.:,]+\s*|\s+)/i.exec(v))) { sal = /^b/i.test(m[1]) ? 'BRO.' : 'SIS.'; v = v.slice(m[0].length); }
+  if (sal) document.querySelector('input[name="sal_' + id + '"][value="' + sal + '"]').checked = true;
+  if (v !== box.value) box.value = v;
+}
+function officerHint(id) {
+  var t = officerName(id), miss = t.length > 1 && !salGet(id) && !officerNoName(t);
+  document.getElementById(id + 'Hint').textContent = miss ? 'Choose BRO. or SIS. for this officer.' : '';
+}
+function officerValue(id) {                          // the text saved in the sheet, e.g.  BRO. JUAN DELA CRUZ
+  var t = officerName(id), s = salGet(id);
+  return t && s && !officerNoName(t) ? s + ' ' + t : t;
+}
+function officerSet(id, saved) {                     // fill from a saved record
+  ['BRO.', 'SIS.'].forEach(function (s) { document.querySelector('input[name="sal_' + id + '"][value="' + s + '"]').checked = false; });
+  document.getElementById(id).value = String(saved == null ? '' : saved).trim();
+  officerTake(id, true); officerHint(id);
+}
+function officerMissing() {                          // id of the first officer name without BRO. / SIS., or ''
+  return OFFICER_IDS.filter(function (id) { var t = officerName(id); return t && !salGet(id) && !officerNoName(t); })[0] || '';
+}
+function officerClearHints() { OFFICER_IDS.forEach(officerHint); }
+OFFICER_IDS.forEach(function (id) {
+  var box = document.getElementById(id), title = box.closest('.col').querySelector('label').textContent.replace('*', '').trim();
+  var wrap = document.createElement('div'), pick = document.createElement('div'), hint = document.createElement('span');
+  wrap.className = 'salwrap'; pick.className = 'salpick'; hint.className = 'fldhint'; hint.id = id + 'Hint'; hint.setAttribute('role', 'status');
+  pick.setAttribute('role', 'radiogroup'); pick.setAttribute('aria-label', 'Salutation: ' + title);
+  pick.innerHTML = ['BRO.', 'SIS.'].map(function (s) { return '<label><input type="radio" name="sal_' + id + '" value="' + s + '"><span>' + s + '</span></label>'; }).join('');
+  box.parentNode.insertBefore(wrap, box);
+  wrap.appendChild(pick); wrap.appendChild(box); wrap.parentNode.insertBefore(hint, wrap.nextSibling);
+  box.placeholder = 'Full name'; box.setAttribute('aria-label', title);
+  box.addEventListener('input', function () { officerTake(id, false); officerHint(id); box.classList.remove('fld-err'); });
+  box.addEventListener('blur', function () { officerTake(id, true); officerHint(id); });
+  pick.addEventListener('change', function () { officerHint(id); box.classList.remove('fld-err'); });
+});
 </script>
 <script>
 /* ---- Member Status: Full-Fledged (+ year, 1968 up to the present year) or Probationary (Unrit) ---- */
