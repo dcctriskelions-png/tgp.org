@@ -189,17 +189,23 @@ body.auth .foot{color:var(--g500);margin-top:20px}
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png">
+<style>[hidden]{display:none!important}</style>
 </head>
 <body class="auth">
 <main class="acard">
   <div class="ahead"><span class="logos " aria-hidden="true"><span class="lg lg-phi"></span><span class="lg lg-sigma"></span><span class="lg lg-tao"></span><span class="lg lg-tym"></span></span><h1><i class="ico ico-shield"></i> Admin Log-in</h1><p>Authorized administrators only.</p></div>
   <form id="f">
-    <div class="fld"><label for="mid">Username *</label><span class="in"><i class="ico ico-user"></i><input id="mid" required autocomplete="username"></span></div>
-    <div class="fld"><label for="dob">Password *</label><span class="in"><i class="ico ico-lock"></i><input id="dob" type="password" class="has-eye" required autocomplete="current-password"><button type="button" class="eye" id="eyeBtn" aria-label="Show password" aria-pressed="false" title="Show password"><svg class="open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 5.2A10.6 10.6 0 0 1 12 5c6.5 0 10.5 7 10.5 7a17.6 17.6 0 0 1-3.2 4M6.1 6.1A17.4 17.4 0 0 0 1.5 12S5.5 19 12 19a10.3 10.3 0 0 0 4.1-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg></button></span></div>
-    <button id="btn" type="submit" class="btn btn-lg btn-ic ico-login">Log in</button>
+    <div class="fld"><label for="mid">Member ID or username *</label><span class="in"><i class="ico ico-user"></i><input id="mid" required autocomplete="username"></span></div>
+    <div class="fld" id="pwRow" hidden><label for="dob">Password *</label><span class="in"><i class="ico ico-lock"></i><input id="dob" type="password" class="has-eye" autocomplete="current-password"><button type="button" class="eye" id="eyeBtn" aria-label="Show password" aria-pressed="false" title="Show password"><svg class="open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 5.2A10.6 10.6 0 0 1 12 5c6.5 0 10.5 7 10.5 7a17.6 17.6 0 0 1-3.2 4M6.1 6.1A17.4 17.4 0 0 0 1.5 12S5.5 19 12 19a10.3 10.3 0 0 0 4.1-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg></button></span></div>
+    <div id="codeRow" hidden>
+      <div class="fld"><label for="code">6-digit code *</label><span class="in"><i class="ico ico-lock"></i><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456"></span></div>
+      <label for="keep" style="display:flex;gap:9px;align-items:center;margin:14px 0 4px;font:600 13.5px/1.4 var(--font);letter-spacing:0;text-transform:none;cursor:pointer"><input type="checkbox" id="keep" style="width:18px;height:18px;flex:none;padding:0"> Remember this device for 30 days</label>
+    </div>
+    <button id="btn" type="submit" class="btn btn-lg btn-ic ico-login">Continue</button>
+    <button id="other" type="button" hidden style="display:block;margin:10px auto 0;padding:10px;border:0;background:none;color:#8a6d14;font:700 13px var(--font);text-decoration:underline;cursor:pointer"></button>
     <div id="msg" class="message"></div>
     <div id="alertState" role="status" style="margin-top:10px;font-size:12px;font-weight:700;color:#166534;text-align:center"></div>
-    <p style="font-size:12.5px;color:#555;margin:12px 0 0;line-height:1.5">Members who were made Admin: Username = your Member ID, Password = your birthdate (YYYY-MM-DD).</p>
+    <p style="font-size:12.5px;color:#555;margin:12px 0 0;line-height:1.5">No code after a few minutes? Check Spam, then ask the main Administrator if your e-mail on record is correct. Do not use &ldquo;Remember this device&rdquo; on a shared computer.</p>
   </form>
 </main>
 <div class="alinks"><a href="MemberLogin.html" target="_top"><i class="ico ico-back"></i> Member Log-in</a></div>
@@ -220,21 +226,46 @@ if (new URLSearchParams(location.search).get('expired')) {
   });
   document.getElementById('f').addEventListener('submit', function () { inp.type = 'password'; btn.classList.remove('on'); });   // never leave it visible after sending
 })();
-document.getElementById('f').addEventListener('submit', function (e) {
-  e.preventDefault();
-  const b = document.getElementById('btn'), m = document.getElementById('msg');
-  function reset(text) { m.className = 'message error'; m.textContent = text; b.disabled = false; b.textContent = 'LOG IN'; }
-  b.disabled = true; b.textContent = 'CHECKING...'; m.className = 'message info'; m.textContent = 'Verifying... this can take a few seconds.';
-  google.script.run
-    .withSuccessHandler(function (r) {
-      if (!r || !r.success) return reset((r && r.message) || 'Log-in failed.');
-      try { sessionStorage.setItem('tgp_token', r.token); if (r.info) sessionStorage.setItem('tgp_info', JSON.stringify({ token: r.token, info: r.info })); else sessionStorage.removeItem('tgp_info'); } catch (x) {}
-      var go = ''; try { var nx = JSON.parse(localStorage.getItem('tgp_next') || 'null'); localStorage.removeItem('tgp_next'); if (nx && Date.now() - nx.t < 1800000 && /^#(pending|announcements)$/.test(nx.h)) go = nx.h; } catch (x) {}
-      location.href = 'Dashboard.html?token=' + encodeURIComponent(r.token) + go;       // from a phone alert: straight to the Pending list
-    })
-    .withFailureHandler(function (err) { reset('Error: ' + (err.message || 'Please try again.')); })
-    .adminLogin({ username: document.getElementById('mid').value, password: document.getElementById('dob').value });
-});
+/* Three ways in: a remembered device (one tap), a member's ID + e-mailed code, or the main admin's username + password. */
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, b = $('btn'), m = $('msg'), other = $('other'), step = 'id', ticket = '', KEY = 'tgp_admin_trust', trust = null;
+  try { trust = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+  function say(t, type) { m.className = t ? 'message ' + type : 'message'; m.textContent = t || ''; }
+  function go(s) {
+    step = s; b.disabled = false;
+    $('mid').closest('.fld').hidden = s === 'trust'; $('mid').readOnly = s === 'code'; $('mid').required = s !== 'trust';
+    $('pwRow').hidden = s !== 'pw'; $('codeRow').hidden = s !== 'code';
+    b.textContent = s === 'trust' ? 'Continue as ' + (trust.name || 'Admin') : s === 'id' ? 'Continue' : 'Log in';
+    other.hidden = s === 'id'; other.textContent = s === 'trust' ? 'Not you? Forget this device' : s === 'code' ? 'Start again or send a new code' : 'Use a different log-in';
+    if (s === 'pw') $('dob').focus(); if (s === 'code') { $('code').value = ''; $('code').focus(); }
+  }
+  function forget() { try { localStorage.removeItem(KEY); } catch (e) {} trust = null; }
+  function run(h) { b.disabled = true; say('Please wait. This can take a few seconds.', 'info'); return google.script.run.withSuccessHandler(h).withFailureHandler(function (e) { b.disabled = false; say('Error: ' + ((e && e.message) || 'Please try again.'), 'error'); }); }
+  function enter(r) {
+    if (!r || !r.success) { b.disabled = false; if (r && r.unknown) { forget(); go('id'); } return say((r && r.message) || 'Log-in failed.', 'error'); }
+    try {
+      if (r.deviceKey) localStorage.setItem(KEY, JSON.stringify({ k: r.deviceKey, name: r.name }));
+      sessionStorage.setItem('tgp_token', r.token); if (r.info) sessionStorage.setItem('tgp_info', JSON.stringify({ token: r.token, info: r.info })); else sessionStorage.removeItem('tgp_info');
+    } catch (x) {}
+    var to = ''; try { var nx = JSON.parse(localStorage.getItem('tgp_next') || 'null'); localStorage.removeItem('tgp_next'); if (nx && Date.now() - nx.t < 1800000 && /^#(pending|announcements)$/.test(nx.h)) to = nx.h; } catch (x) {}
+    location.href = 'Dashboard.html?token=' + encodeURIComponent(r.token) + to;       // from a phone alert: straight to the Pending list
+  }
+  $('f').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var id = $('mid').value.trim();
+    if (step === 'trust') return run(enter).adminTrustLogin(trust.k);
+    if (step === 'id' && !/^[0-9-]+$/.test(id)) { say('', ''); return go('pw'); }
+    if (step === 'id') return run(function (r) { if (!r || !r.success) { b.disabled = false; return say((r && r.message) || 'Please try again.', 'error'); } ticket = r.ticket; go('code'); say(r.message, 'info'); }).adminCodeSend(id);
+    if (step === 'pw') { if (!$('dob').value) { $('dob').focus(); return say('Type your password.', 'error'); } return run(enter).adminLogin({ username: id, password: $('dob').value }); }
+    var c = $('code').value.replace(/\D/g, ''); if (c.length !== 6) return say('Type the 6-digit code from the e-mail.', 'error');
+    run(enter).adminCodeLogin(ticket, c, $('keep').checked, /iPhone|iPad/.test(navigator.userAgent) ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : 'Computer');
+  });
+  other.onclick = function () {
+    if (step === 'trust') { var k = trust.k; forget(); google.script.run.withSuccessHandler(function () {}).withFailureHandler(function () {}).adminTrustForget(k); }
+    $('dob').value = ''; say('', ''); go('id'); $('mid').focus();
+  };
+  go(trust && trust.k ? 'trust' : 'id');
+})();
 /* Admin phone alerts without logging in: if this phone was enrolled while logged in, renew its notification address here
    (it can change after a phone update or a long time offline) so alerts about new registrations keep arriving. */
 (function () {
