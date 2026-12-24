@@ -411,6 +411,17 @@ if (pageData.found) {
 }
 }
 
+// Not logged in: the server sends only the name, photo, chapter and standing. Take away the empty rows and say why.
+function lockProfile() {
+  var keep = { 'val-ln': 1, 'val-fn': 1, 'val-ci': 1 };
+  document.querySelectorAll('#profile-content .field-row').forEach(function (r) { var v = r.querySelector('[id^="val-"]'); if (!v || !keep[v.id]) r.remove(); });
+  document.querySelectorAll('#profile-content .pset').forEach(function (s) { if (!s.querySelector('.field-row')) s.remove(); });
+  var n = document.createElement('div'); n.id = 'locked-note';
+  n.style.cssText = 'margin:14px 0 4px;padding:14px;border-radius:12px;border:1px solid rgba(212,175,55,.55);background:#17171a;color:#f6e7ad;font:600 14px/1.5 Arial,sans-serif;text-align:center';
+  var b = document.createElement('b'); b.textContent = 'This profile is locked'; b.style.cssText = 'display:block;font-size:16px;color:#e8cd6b';
+  n.appendChild(b); n.appendChild(document.createTextNode('Only logged-in members can see the other details.'));
+  document.getElementById('profile-content').appendChild(n);
+}
 function S(v) { return v == null ? '' : String(v); }
 function showNotFound(msg) {
   document.getElementById('profile-content').innerHTML =
@@ -418,6 +429,7 @@ function showNotFound(msg) {
   document.querySelector('.photo-container').style.display = 'none';
 }
 (function () {
+  var MY_TOKEN = ''; try { MY_TOKEN = sessionStorage.getItem('tgp_token') || ''; } catch (e) {}     // logged-in members see the full profile
   // "Member Dashboard" button: straight to the dashboard when someone is logged in
   try {
     var t = sessionStorage.getItem('tgp_token'), c = JSON.parse(sessionStorage.getItem('tgp_info') || 'null');
@@ -428,15 +440,17 @@ function showNotFound(msg) {
   var id = new URLSearchParams(location.search).get('id');
   if (!id) return showNotFound('Member record not found.<br>Please verify the link is correct.');
   google.script.run.withSuccessHandler(function (r) {
+    if (r && r.busy) return showNotFound('Too many profiles are being opened right now.<br>Please try again in 10 minutes, or log in first.');
     if (!r || !r.found) return showNotFound('Member record not found.<br>Please verify the link is correct.');
     pageData = { found: true, lastName: S(r.ln), firstName: S(r.fn), middleName: S(r.mn), dob: S(r.dob), alexisName: S(r.an),
       batchName: S(r.bn), chapterInitiated: S(r.ci), dateInitiated: S(r.di), gltDuringIR: S(r.glt), mwwDuringIR: S(r.mww),
       chairmanDuringIR: S(r.chair), ggDuringIR: S(r.gg), positionHeld: S(r.pos), photoUrl: S(r.photo),
       employmentInfo: S(r.emp), chapterAffiliated: S(r.ca), status: S(r.status), statusAt: S(r.statusAt) };
     render();
+    if (r.locked) lockProfile();
   }).withFailureHandler(function (e) {
     showNotFound('Could not load this profile: ' + S(e && e.message).replace(/</g, '&lt;') + '<br>Please try again.');
-  }).getProfile(id);
+  }).getProfile(id, MY_TOKEN);
 })();
 </script>
 </body>
