@@ -323,14 +323,14 @@ body.app{display:flex;min-height:100vh}
   </nav>
 </aside>
 <main id="main">
-  <div class="ph"><span class="phi"><i class="ico ico-file"></i></span><div><h1>Files</h1><p class="muted">Our doctrines, guidelines, tenets and code of conduct, constitution and bylaws, and other official documents. Tap <b>Read</b> to view a document here, or <b>Download</b> to open it in your PDF app.</p></div></div>
+  <div class="ph"><span class="phi"><i class="ico ico-file"></i></span><div><h1>Files</h1><p class="muted">Our doctrines, guidelines, tenets and code of conduct, constitution and bylaws, and other official documents. Tap <b>Read</b> or <b>View</b> to open a PDF or picture here, or <b>Download</b> to save any file and open it in its own app.</p></div></div>
 
   <div class="fl-up" id="fl-admin" style="display:none">
-    <h3>Upload a PDF</h3>
+    <h3>Upload a file</h3>
     <div class="fl-row">
       <div class="full"><label for="fl-title">Title</label><input type="text" id="fl-title" maxlength="120" placeholder="e.g. Tenets and CoC, Constitution and Bylaws (2026)" autocomplete="off"></div>
       <div><label for="fl-cat">Category</label><select id="fl-cat"></select></div>
-      <div><label for="fl-file">PDF file</label><input type="file" id="fl-file" accept="application/pdf,.pdf"></div>
+      <div><label for="fl-file">File (any format)</label><input type="file" id="fl-file"></div>
     </div>
     <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn btn-ic ico-upload" id="fl-up" type="button">Upload</button><span class="muted" id="fl-limit"></span></div>
   </div>
@@ -386,7 +386,7 @@ function load() {
     ITEMS = r.items || []; CATS = r.categories || []; CAN = !!r.canManage; MAXMB = r.maxMb || 8;
     $('fl-admin').style.display = CAN ? 'block' : 'none';
     if (CAN && !$('fl-cat').options.length) { CATS.forEach(function (c) { var o = document.createElement('option'); o.textContent = c; $('fl-cat').appendChild(o); }); }
-    $('fl-limit').textContent = 'PDF only, up to ' + MAXMB + ' MB.';
+    $('fl-limit').textContent = 'Any file format, up to ' + MAXMB + ' MB.';
     draw();
   }).libList(TOKEN);
 }
@@ -403,14 +403,18 @@ function draw() {
   });
 }
 function btn(label, cls, icon, fn) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls + (icon ? ' btn-ic ico-' + icon : ''); b.textContent = label; b.onclick = fn; return b; }
+// ---- file types: PDFs and pictures open in the app, every other format is download only ----
+var IMG = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp' };
+function extOf(it) { return it.ext == null ? 'pdf' : String(it.ext).toLowerCase(); }        // documents saved before this update are all PDFs
+function kind(it) { var e = extOf(it); return e === 'pdf' ? 'pdf' : IMG.hasOwnProperty(e) ? 'img' : 'other'; }
 function card(it) {
   var d = document.createElement('div'); d.className = 'fl-item';
-  var ic = document.createElement('div'); ic.className = 'fl-ic'; ic.innerHTML = '<i class="ico ico-file"></i><b>PDF</b>'; d.appendChild(ic);
+  var ic = document.createElement('div'); ic.className = 'fl-ic'; ic.innerHTML = '<i class="ico ico-file"></i><b>' + esc((extOf(it) || 'file').slice(0, 5).toUpperCase()) + '</b>'; d.appendChild(ic);
   var m = document.createElement('div'); m.className = 'fl-main';
   var t = document.createElement('div'); t.className = 'fl-t'; t.textContent = it.title; m.appendChild(t);
   var meta = document.createElement('div'); meta.className = 'fl-m'; meta.textContent = fmtSize(it.size) + ' \u00b7 Added ' + fmtDate(it.created); m.appendChild(meta);
   var a = document.createElement('div'); a.className = 'fl-act';
-  a.appendChild(btn('Read', '', 'eye', function () { openViewer(it); }));
+  if (kind(it) !== 'other') a.appendChild(btn(kind(it) === 'img' ? 'View' : 'Read', '', 'eye', function () { openViewer(it); }));
   a.appendChild(btn('Download', 'dark', 'download', function () { fetchPdf(it, function (f) { saveFile(f); }); }));
   if (CAN) a.appendChild(btn('Delete', 'red', 'trash', function () { if (confirm('Delete "' + it.title + '" for everyone?')) del(it); }));
   m.appendChild(a); d.appendChild(m); return d;
@@ -421,8 +425,8 @@ function del(it) { call(function (r) { if (r && r.success) { delete CACHE[it.id]
 $('fl-up').onclick = function () {
   var title = $('fl-title').value.trim(), cat = $('fl-cat').value, f = $('fl-file').files[0];
   if (title.length < 3) return say('Please enter a title (at least 3 characters).', false);
-  if (!f) return say('Please choose a PDF file.', false);
-  if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') return say('Only PDF files are allowed.', false);
+  if (!f) return say('Please choose a file.', false);
+  if (!f.size) return say('That file is empty. Please choose another one.', false);
   if (f.size > MAXMB * 1048576) return say('That file is too large. The limit is ' + MAXMB + ' MB.', false);
   var b = $('fl-up'); b.disabled = true; say('Uploading... please keep this page open.', true);
   var fr = new FileReader();
@@ -433,14 +437,14 @@ $('fl-up').onclick = function () {
       b.disabled = false;
       if (r && r.expired) return goLogin();
       if (!r || !r.success) return say((r && r.message) || 'Upload failed.', false);
-      $('fl-title').value = ''; $('fl-file').value = ''; say('Uploaded. Members can read it now.', true); load();
+      $('fl-title').value = ''; $('fl-file').value = ''; say('Uploaded. Members can open it now.', true); load();
     }).withFailureHandler(function (e) { b.disabled = false; say(e.message || 'Upload failed.', false); }).libUpload(TOKEN, title, cat, f.name, data);
   };
   fr.readAsDataURL(f);
 };
 $('fl-q').oninput = draw; $('fl-refresh').onclick = load;
 
-// ---- fetching a PDF (private: it comes through the app, not a public link) ----
+// ---- fetching a file (private: it comes through the app, not a public link) ----
 function toBytes(b64) { var bin = atob(b64), n = bin.length, u = new Uint8Array(n); for (var i = 0; i < n; i++) u[i] = bin.charCodeAt(i); return u; }
 function fetchPdf(it, cb, onStatus) {
   if (CACHE[it.id]) return cb(CACHE[it.id]);
@@ -449,14 +453,16 @@ function fetchPdf(it, cb, onStatus) {
   google.script.run.withSuccessHandler(function (r) {
     if (r && r.expired) return goLogin();
     if (!r || !r.success) return (onStatus ? onStatus(((r && r.message) || 'Could not open this document.'), true) : say((r && r.message) || 'Could not open this document.', false));
-    var f = { id: it.id, name: r.name || it.title, bytes: toBytes(r.data) };
+    var f = { id: it.id, name: r.name || it.title, ext: extOf(it), bytes: toBytes(r.data) };
     var keys = Object.keys(CACHE); if (keys.length >= 3) delete CACHE[keys[0]];
     CACHE[it.id] = f; if (!onStatus) say('', true); cb(f);
   }).withFailureHandler(function (e) { var m = e.message || 'Could not open this document.'; if (onStatus) onStatus(m, true); else say(m, false); }).libGet(TOKEN, it.id);
 }
-function saveFile(f) {                                   // hands the PDF to the phone: it can be opened in Acrobat or any PDF app
-  var blob = new Blob([f.bytes], { type: 'application/pdf' }), url = URL.createObjectURL(blob), a = document.createElement('a');
-  a.href = url; a.download = f.name.replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.pdf'; document.body.appendChild(a); a.click();
+function saveFile(f) {                                   // hands the file to the phone: it opens in whichever app handles that format
+  var name = f.name.replace(/[\\/:*?"<>|]+/g, ' ').trim(), dot = f.ext ? '.' + f.ext : '';
+  if (dot && name.toLowerCase().slice(-dot.length) !== dot) name += dot;
+  var blob = new Blob([f.bytes], { type: f.ext === 'pdf' ? 'application/pdf' : IMG.hasOwnProperty(f.ext) ? IMG[f.ext] : 'application/octet-stream' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click();
   setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 4000);
 }
 
@@ -473,12 +479,30 @@ function openViewer(it) {
   $('fl-viewer').style.display = 'flex'; $('fl-vt').textContent = it.title; $('fl-vpg').textContent = ''; ZOOM = 1; PDF = null; CUR = null;
   $('fl-vbody').innerHTML = '<div id="fl-vmsg"></div>'; document.body.style.overflow = 'hidden';
   fetchPdf(it, function (f) {
-    CUR = f; vmsg('Preparing the reader...');
+    CUR = f;
+    if (kind(it) === 'img') return showImage(f);
+    vmsg('Preparing the reader...');
     loadPdfJs(function () {
       pdfjsLib.getDocument({ data: f.bytes.slice(0) }).promise.then(function (pdf) { PDF = pdf; build(); })
         .catch(function () { vmsg('This document could not be displayed. Please use the download button (\u2193) to open it in your PDF app.', true); });
     });
   }, vmsg);
+}
+function showImage(f) {
+  var url = URL.createObjectURL(new Blob([f.bytes], { type: IMG[f.ext] })), im = document.createElement('img');
+  im.alt = f.name; im.style.cssText = 'display:block;margin:0 auto;height:auto;max-width:' + (ZOOM * 100) + '%';
+  im.onload = function () { URL.revokeObjectURL(url); };
+  im.onerror = function () { URL.revokeObjectURL(url); vmsg('This picture could not be displayed. Please use the download button (\u2193) to open it in another app.', true); };
+  $('fl-vbody').innerHTML = ''; $('fl-vbody').appendChild(im); im.src = url;
+}
+function zoomImage() {
+  var im = $('fl-vbody').querySelector('img'); if (!im) return;
+  im.style.maxWidth = 'none'; im.style.width = Math.round(Math.min(im.naturalWidth, $('fl-vbody').clientWidth - 16) * ZOOM) + 'px';
+}
+function zoom(by) {
+  if (!PDF && !$('fl-vbody').querySelector('img')) return;
+  var z = Math.max(0.5, Math.min(3, ZOOM + by)); if (z === ZOOM) return;
+  ZOOM = z; if (PDF) build(); else zoomImage();
 }
 function closeViewer() { $('fl-viewer').style.display = 'none'; document.body.style.overflow = ''; if (OBS) OBS.disconnect(); if (PDF) { try { PDF.destroy(); } catch (e) {} } PDF = null; $('fl-vbody').innerHTML = ''; }
 function build() {
@@ -504,8 +528,8 @@ $('fl-vbody').addEventListener('scroll', function () {
   $('fl-vpg').textContent = cur + ' / ' + PDF.numPages;
 });
 $('fl-vclose').onclick = closeViewer;
-$('fl-vin').onclick = function () { if (PDF && ZOOM < 3) { ZOOM = Math.min(3, ZOOM + 0.25); build(); } };
-$('fl-vout').onclick = function () { if (PDF && ZOOM > 0.5) { ZOOM = Math.max(0.5, ZOOM - 0.25); build(); } };
+$('fl-vin').onclick = function () { zoom(0.25); };
+$('fl-vout').onclick = function () { zoom(-0.25); };
 $('fl-vdl').onclick = function () { if (CUR) saveFile(CUR); };
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('fl-viewer').style.display === 'flex') closeViewer(); });
 
