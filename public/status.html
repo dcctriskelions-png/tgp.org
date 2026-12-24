@@ -326,7 +326,7 @@ input[aria-invalid=true]{border-color:var(--bad);box-shadow:0 0 0 3px rgba(190,4
         <div class="col"><label for="dob">BIRTHDATE *</label><input type="date" id="dob" autocomplete="bday"></div>
       </div>
       <div class="row">
-        <div class="col"><label for="mobile">CONTACT NUMBER *</label><input type="tel" id="mobile" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="e.g. 09171234567"><div class="st-hint">The mobile number you used when you registered.</div></div>
+        <div class="col"><label for="mobile">CONTACT NUMBER *</label><input type="tel" id="mobile" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="e.g. 09171234567"><div class="st-hint">The mobile number you used when you registered. For a number abroad, start with + and the country code.</div></div>
       </div>
       <div class="btnrow">
         <button type="button" class="btn btn-primary btn-ic ico-search" id="chkBtn" onclick="checkStatus()">CHECK STATUS</button>
@@ -418,7 +418,7 @@ function checkStatus() {
   var d = {}, missing = false;
   FIELDS.forEach(function (id) { var v = $(id).value.trim(); d[id] = v; var bad = !v && id !== 'middleName'; $(id).setAttribute('aria-invalid', bad ? 'true' : 'false'); if (bad) missing = true; });
   if (missing) { showMessage('PLEASE FILL IN ALL REQUIRED FIELDS: Last Name, First Name, Birthdate and Contact Number.', 'error'); return; }
-  if (d.mobile.replace(/\D/g, '').length < 10) { $('mobile').setAttribute('aria-invalid', 'true'); showMessage('ENTER A VALID CONTACT NUMBER (at least 10 digits, e.g. 09171234567).', 'error'); return; }
+  if (d.mobile.replace(/\D/g, '').length < 7) { $('mobile').setAttribute('aria-invalid', 'true'); showMessage('ENTER A VALID CONTACT NUMBER (e.g. 09171234567, or +971 501234567 for a number abroad).', 'error'); return; }
   var btn = $('chkBtn'), label = btn.textContent; btn.disabled = true; btn.textContent = 'CHECKING...';
   function done() { btn.disabled = false; btn.textContent = label; }
   google.script.run
