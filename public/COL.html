@@ -247,7 +247,9 @@ function fmtDate(v) {
 function ordinal(n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
 function pronoun(g) { g = String(g || '').trim().toLowerCase().charAt(0); return g === 'f' ? 'her' : g === 'm' ? 'his' : 'his/her'; }
 function alexisLabel(g) { g = String(g || '').trim().toLowerCase().charAt(0); return g === 'f' ? 'Lady Alexis Name' : g === 'm' ? 'Alexis Name' : 'Alexis/Lady Alexis Name'; }
-function fullName(d) { return [d.firstName, d.middleName, d.lastName].map(function (x) { return String(x || '').trim(); }).filter(Boolean).join(' ').toUpperCase(); }
+// NA / None typed as the middle name is not printed as part of the full name
+function noMiddle(v) { return /^(N\s*[.\/]?\s*A\.?|NONE|NIL|NULL|NOT APPLICABLE|NO MIDDLE( NAME)?|-+)$/i.test(String(v || '').trim()); }
+function fullName(d) { return [d.firstName, noMiddle(d.middleName) ? '' : d.middleName, d.lastName].map(function (x) { return String(x || '').trim(); }).filter(Boolean).join(' ').toUpperCase(); }
 function certRows(d) {
   return [
     ['Name', fullName(d)], [alexisLabel(d.gender), d.alexisName], ['Batch Name', d.batchName],
