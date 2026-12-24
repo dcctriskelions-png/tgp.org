@@ -316,13 +316,13 @@ input[aria-invalid=true]{border-color:var(--bad);box-shadow:0 0 0 3px rgba(190,4
     <div id="msg" class="message" role="alert"></div>
 
     <section class="sec" id="formSec"><h2><span class="hb"><i class="ico ico-search"></i></span>CHECK APPLICATION STATUS</h2>
-      <p class="st-lead">For members who have <b>registered</b> and are still <b>Pending</b>, waiting for the Administrator to assign a Member ID. Enter the <b>same details you used when you registered</b>. All fields are required.</p>
+      <p class="st-lead">For members who have <b>registered</b> and are still <b>Pending</b>, waiting for the Administrator to assign a Member ID. Enter the <b>same details you used when you registered</b>. Fields marked * are required.</p>
       <div class="row">
         <div class="col"><label for="lastName">LAST NAME *</label><input type="text" id="lastName" autocomplete="family-name" maxlength="60"></div>
         <div class="col"><label for="firstName">FIRST NAME *</label><input type="text" id="firstName" autocomplete="given-name" maxlength="60"></div>
       </div>
       <div class="row">
-        <div class="col"><label for="middleName">MIDDLE NAME *</label><input type="text" id="middleName" autocomplete="additional-name" maxlength="60"><div class="st-hint">Type <b>N/A</b> if you have no middle name.</div></div>
+        <div class="col"><label for="middleName">MIDDLE NAME</label><input type="text" id="middleName" autocomplete="additional-name" maxlength="60"><div class="st-hint">No middle name? Type <b>NA</b> or <b>None</b>, or leave this blank.</div></div>
         <div class="col"><label for="dob">BIRTHDATE *</label><input type="date" id="dob" autocomplete="bday"></div>
       </div>
       <div class="row">
@@ -416,8 +416,8 @@ function renderResult(r) {
 function checkStatus() {
   hideMessage(); hideResults();
   var d = {}, missing = false;
-  FIELDS.forEach(function (id) { var v = $(id).value.trim(); d[id] = v; var bad = !v; $(id).setAttribute('aria-invalid', bad ? 'true' : 'false'); if (bad) missing = true; });
-  if (missing) { showMessage('PLEASE FILL IN ALL REQUIRED FIELDS: Last Name, First Name, Middle Name (type N/A if none), Birthdate and Contact Number.', 'error'); return; }
+  FIELDS.forEach(function (id) { var v = $(id).value.trim(); d[id] = v; var bad = !v && id !== 'middleName'; $(id).setAttribute('aria-invalid', bad ? 'true' : 'false'); if (bad) missing = true; });
+  if (missing) { showMessage('PLEASE FILL IN ALL REQUIRED FIELDS: Last Name, First Name, Birthdate and Contact Number.', 'error'); return; }
   if (d.mobile.replace(/\D/g, '').length < 10) { $('mobile').setAttribute('aria-invalid', 'true'); showMessage('ENTER A VALID CONTACT NUMBER (at least 10 digits, e.g. 09171234567).', 'error'); return; }
   var btn = $('chkBtn'), label = btn.textContent; btn.disabled = true; btn.textContent = 'CHECKING...';
   function done() { btn.disabled = false; btn.textContent = label; }
