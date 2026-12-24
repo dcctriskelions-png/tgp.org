@@ -861,7 +861,7 @@ document.getElementById('mexp').onclick = function () {
 </script>
 </section>
   <section id="v-pending" class="view"><div class="ph"><span class="phi"><i class="ico ico-pending"></i></span><div><h1>Pending Members</h1><p class="muted">Review new applications, then approve or decline them.</p></div></div>
-<div class="note"><i class="ico ico-about"></i><div>Encoded members with no Member ID yet. Each one already has a complete Member ID: <b>7100 &ndash; Chapter Code &ndash; Year Initiated &ndash; Roll Number</b> (example 7100-001-2006-00001). Check it, then press <b>Approve</b> to give the member that ID, move them to the Master List, and email them the ID. Press <b>Decline</b> to remove the application from this list and choose the reply to send. Red rows look suspicious. For many bogus applications at once, tick them and press <b>Decline selected</b>.</div></div>
+<div class="note"><i class="ico ico-about"></i><div>Encoded members with no Member ID yet. Each one already has a complete Member ID: <b>7100 &ndash; Chapter Code &ndash; Year Initiated &ndash; Roll Number</b> (example 7100-001-2006-00001). Check it, then press <b>Approve</b> to give the member that ID, move them to the Master List, and email them the ID. A text message to the member is then prepared for you to send from your phone. Press <b>Decline</b> to remove the application from this list and choose the reply to send. Red rows look suspicious. For many bogus applications at once, tick them and press <b>Decline selected</b>.</div></div>
 <style>.idin{font:800 12.5px Consolas,"SFMono-Regular",monospace;letter-spacing:.3px;min-width:200px;width:auto}
 #pt tr.dc-row td{background:#fdeaea!important}
 .dc-flag{display:block;max-width:240px;margin-top:5px;font-size:11.5px;line-height:1.4;font-weight:700;color:#a02626;white-space:normal}
@@ -873,9 +873,20 @@ document.getElementById('mexp').onclick = function () {
 #dc-modal .dc-o input{flex:none;width:18px;height:18px;margin:1px 0 0;padding:0;accent-color:#8a6d14}
 #dc-modal .dc-o small{display:block;margin-top:2px;font-size:12.5px;color:var(--g700)}
 #dc-pre{margin:4px 0 10px;padding:10px 12px;max-height:190px;overflow:auto;background:var(--g100);border-radius:10px;font-size:12.5px;line-height:1.5;white-space:pre-wrap}
+#tx-modal{position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px}
+#tx-modal .st-card{max-width:520px;max-height:calc(100dvh - 32px);overflow:auto}
+#tx-out{margin:0 0 10px;font-size:13.5px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
+.tx-i{margin:0 0 12px;padding:12px;border:1px solid var(--g300);border-radius:10px}
+.tx-i.sent{background:#f0fdf4;border-color:#86c99a}
+.tx-h{font-size:14.5px;line-height:1.4}.tx-h small{display:block;font-size:13px;color:var(--g700)}
+.tx-i textarea{min-height:112px;margin-top:8px;font-size:16px}
+#tx-modal .tx-id{display:flex;gap:8px;align-items:center;margin:8px 0;font:14px/1.4 var(--font);letter-spacing:0;text-transform:none;color:var(--ink)}
+#tx-modal .tx-id input{flex:none;width:20px;height:20px;margin:0;padding:0;accent-color:#8a6d14}
+.tx-n{min-height:18px;margin:4px 0 8px;font-size:12.5px;color:var(--g700)}.tx-n.bad{color:#991b1b;font-weight:700}
+.tx-b{display:flex;flex-wrap:wrap;gap:8px}.tx-b a.btn{text-decoration:none}
 #dc-msg{min-height:18px;margin:6px 0;font-size:13px;font-weight:600;white-space:pre-line}
 </style>
-<div class="bar"><button class="btn red btn-ic ico-x" id="dc-sel" type="button" disabled>Decline selected</button><span id="pmsg" class="chip"></span><button class="btn dark btn-ic ico-refresh" onclick="loadPending()">Refresh</button></div>
+<div class="bar"><button class="btn red btn-ic ico-x" id="dc-sel" type="button" disabled>Decline selected</button><button class="btn btn-ic" id="tx-open" type="button" style="display:none"></button><span id="pmsg" class="chip"></span><button class="btn dark btn-ic ico-refresh" onclick="loadPending()">Refresh</button></div>
 <div class="wrap"><table id="pt"></table></div>
 <div id="dc-modal" role="dialog" aria-modal="true" aria-labelledby="dc-title">
   <div class="st-card">
@@ -885,6 +896,15 @@ document.getElementById('mexp').onclick = function () {
     <div id="dc-pre" tabindex="0" aria-label="E-mail that will be sent"></div>
     <div id="dc-msg" role="status"></div>
     <div class="st-acts"><button class="btn red" id="dc-ok" type="button">Decline</button><button class="btn gray" id="dc-no" type="button">Cancel</button></div>
+  </div>
+</div>
+<div id="tx-modal" role="dialog" aria-modal="true" aria-labelledby="tx-title">
+  <div class="st-card">
+    <h3 id="tx-title" tabindex="-1">Text the member</h3>
+    <p id="tx-out" role="status"></p>
+    <div id="tx-list"></div>
+    <p class="muted" style="font-size:12.5px">Open Messages fills in the number and the text. You press Send there. The member will see the number of the SIM you send from.</p>
+    <div class="st-acts"><button class="btn gray" id="tx-no" type="button">Close</button></div>
   </div>
 </div>
 <script>
@@ -931,12 +951,81 @@ function assignId(rowNo) {
       if (res && res.expired) return expired();
       if (res && res.success) {
         loadPending(); loadMaster();
-        alert('Approved. Member ID: ' + id + '\n' + (res.emailed ? 'Approval email sent to ' + res.emailTo + '.' : 'WARNING: The approval email was NOT sent: ' + (res.emailNote || 'unknown reason') + '\nPlease send the Member ID to the member yourself.'));
+        txAdd('approved', row, !!res.emailed, id);
+        txShow('Approved. Member ID: ' + id + '\n' + (res.emailed ? 'Approval email sent to ' + res.emailTo + '.' : 'WARNING: The approval email was NOT sent: ' + (res.emailNote || 'unknown reason') + '\nPlease send the Member ID to the member yourself. It is included in the text below.'));
       } else alert((res && res.message) || 'Failed.');
     })
     .withFailureHandler(function (e) { alert(e.message); })
     .assignMemberId(TOKEN, rowNo, row.c[0], id);
 }
+// ---- Text message to the member. Nothing is sent from here: the button opens the phone's own Messages app, filled in. ----
+// No web links in these texts: Philippine networks block texts that contain them. Edit the wording here.
+var TX_SIGN = ' - Admin, Tau Gamma DCC', TX = [], TX_KEY = 'tgp_tx';
+try { TX = JSON.parse(sessionStorage.getItem(TX_KEY) || '[]'); } catch (e) { TX = []; }
+function txSave() { try { if (TX.length) sessionStorage.setItem(TX_KEY, JSON.stringify(TX)); else sessionStorage.removeItem(TX_KEY); } catch (e) {} txCount(); }
+function txCount() { var n = TX.length, b = document.getElementById('tx-open'); b.style.display = n ? '' : 'none'; b.textContent = 'Texts to send (' + n + ')'; }
+function txNumber(v) {                             // "+63 917 123 4567", "0917-123-4567" and "9171234567" become +639171234567; "" = cannot be texted
+  var s = String(v || '').trim(), d = s.replace(/\D/g, '');
+  if (s.charAt(0) !== '+') {
+    if (/^00/.test(d)) d = d.slice(2); else if (/^09\d{9}$/.test(d)) d = '63' + d.slice(1); else if (/^9\d{9}$/.test(d)) d = '63' + d; else if (!/^639\d{9}$/.test(d)) return '';
+  }
+  if (/^63/.test(d)) { d = d.replace(/^630/, '63'); return /^639\d{9}$/.test(d) ? '+' + d : ''; }
+  return d.length >= 7 && d.length <= 15 ? '+' + d : '';
+}
+function txText(t) {
+  if (t.type === 'declined') return 'Good day. Your membership application was not approved: we could not verify the details. ' +
+    (t.mailed ? 'Please read our email (Inbox or Spam).' : 'Please ask a current chapter officer to vouch for you, then register again.') + TX_SIGN;
+  var g = String(t.gender || '').trim().toUpperCase().charAt(0), who = (g === 'M' ? 'Bro. ' : g === 'F' ? 'Sis. ' : '') + String(t.first || '').trim().toLowerCase().replace(/(^|[\s'-])(\S)/g, function (m, p, c) { return p + c.toUpperCase(); });
+  return 'Congratulations ' + who + '! Your membership registration is APPROVED. ' +
+    (t.withId ? 'Your Member ID: ' + t.id + '. Please keep it private.' : 'We emailed your Member ID. Please check Inbox and Spam.') + TX_SIGN;
+}
+function txAdd(type, row, mailed, id) {
+  var t = { type: type, first: row.c[1], name: row.c[1] + ' ' + row.c[0], mobile: row.mobile || '', gender: row.gender || '', mailed: mailed, id: id, withId: type === 'approved' && !mailed, sent: false };
+  t.text = txText(t); TX.push(t); txSave();
+}
+var TX_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);      // an iPad says it is a Mac
+function txHref(t) { return 'sms:' + txNumber(t.mobile) + (TX_IOS ? '&' : '?') + 'body=' + encodeURIComponent(t.text); }      // iPhone reads "&body=", Android reads "?body="
+function txDraw() {
+  document.getElementById('tx-title').textContent = TX.length > 1 ? 'Text the members' : 'Text the member';
+  document.getElementById('tx-list').innerHTML = TX.map(function (t, i) {
+    var num = txNumber(t.mobile);
+    return '<div class="tx-i' + (t.sent ? ' sent' : '') + '" data-i="' + i + '"><div class="tx-h"><b>' + esc(t.name) + '</b> (' + t.type + ')<small>' + esc(num || t.mobile || 'No mobile number') + '</small></div>' +
+      (num ? '<textarea aria-label="Text message to ' + esc(t.name) + '">' + esc(t.text) + '</textarea>' +
+        (t.type === 'approved' ? '<label class="tx-id"><input type="checkbox"' + (t.withId ? ' checked' : '') + '><span>Include the Member ID in the text</span></label>' : '') +
+        '<div class="tx-n" role="status">' + (t.sent ? 'Opened in Messages. Check there that it was sent.' : '') + '</div>' +
+        '<div class="tx-b"><a class="btn tx-go" href="' + esc(txHref(t)) + '">' + (t.sent ? 'Open again' : 'Open Messages') + '</a><button class="btn gray tx-cp" type="button">Copy text</button><button class="btn gray tx-rm" type="button">Skip</button></div>'
+      : '<div class="tx-n bad">' + (t.mobile ? 'This mobile number is not complete or not valid, so it cannot be texted.' : 'No mobile number was received for this member.') + '</div><div class="tx-b"><button class="btn gray tx-rm" type="button">Skip</button></div>') + '</div>';
+  }).join('');
+}
+function txShow(note) {
+  document.getElementById('tx-out').textContent = note || ''; txDraw();
+  document.getElementById('tx-modal').style.display = 'flex'; document.getElementById('tx-title').focus();
+}
+function txClose() { document.getElementById('tx-modal').style.display = 'none'; TX = TX.filter(function (t) { return !t.sent; }); txSave(); }      // texts not opened yet stay under "Texts to send"
+document.getElementById('tx-open').onclick = function () { txShow(''); };
+document.getElementById('tx-no').onclick = txClose;
+document.getElementById('tx-list').addEventListener('input', function (e) {
+  if (e.target.tagName !== 'TEXTAREA') return;
+  var box = e.target.closest('.tx-i'), t = TX[box.dataset.i]; t.text = e.target.value; box.querySelector('.tx-go').href = txHref(t); txSave();
+});
+document.getElementById('tx-list').addEventListener('change', function (e) {
+  if (e.target.type !== 'checkbox') return;
+  var box = e.target.closest('.tx-i'), t = TX[box.dataset.i]; t.withId = e.target.checked; t.text = txText(t);
+  box.querySelector('textarea').value = t.text; box.querySelector('.tx-go').href = txHref(t); txSave();
+});
+document.getElementById('tx-list').addEventListener('click', function (e) {
+  var box = e.target.closest('.tx-i'), t = box && TX[box.dataset.i], note = box && box.querySelector('.tx-n'); if (!t) return;
+  if (e.target.classList.contains('tx-go')) {      // the link itself opens Messages
+    t.sent = true; txSave(); box.classList.add('sent'); e.target.textContent = 'Open again'; note.textContent = 'Opened in Messages. Check there that it was sent.';
+  } else if (e.target.classList.contains('tx-cp')) {
+    var ta = box.querySelector('textarea'), fallback = function () { ta.focus(); ta.select(); note.textContent = document.execCommand('copy') ? 'Text copied.' : 'Press Ctrl+C to copy the selected text.'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t.text).then(function () { note.textContent = 'Text copied.'; }, fallback); else fallback();
+  } else if (e.target.classList.contains('tx-rm')) {
+    TX.splice(Number(box.dataset.i), 1); txSave(); if (TX.length) txDraw(); else txClose();
+  }
+});
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.getElementById('tx-modal').style.display === 'flex') txClose(); });
+txCount();
 // ---- Decline: choose the reply, read it, send it. One application, or every ticked one. ----
 var DC_REPLIES = [], DC_ROWS = [];
 var DC_TEXT = { unverified: ['Could not verify', 'Polite. The applicant may register again.'], bogus: ['Bogus application', 'Firm. Blocks this e-mail and mobile number.'],
@@ -985,7 +1074,11 @@ document.getElementById('dc-ok').onclick = function () {
     if (!r || !r.success) return say((r && r.message) || 'Failed.', true);
     var trouble = r.results.filter(function (x) { return !x.ok || (kind && x.note !== 'reply sent'); });
     loadPending(); loadMaster();
-    if (!trouble.length) return dcClose();
+    // Only the polite reply is followed by a text: bogus and abusive applicants must not get the admin's phone number.
+    if (kind === 'unverified') r.results.forEach(function (x) {
+      var p = rows.filter(function (y) { return y.r === x.r; })[0]; if (x.ok && p) txAdd('declined', p, x.note === 'reply sent', '');
+    });
+    if (!trouble.length) { dcClose(); if (kind === 'unverified') txShow(r.results.length > 1 ? r.results.length + ' applications declined and the reply emails were sent.' : 'Declined, and the reply email was sent.'); return; }
     say((r.results.length - trouble.length) + ' of ' + r.results.length + ' done with no problem. Please check:\n' + trouble.map(function (x) {
       var p = rows.filter(function (y) { return y.r === x.r; })[0]; return (p ? p.c[1] + ' ' + p.c[0] : 'Row ' + x.r) + ': ' + (x.ok ? 'declined, ' : 'NOT declined. ') + x.note;
     }).join('\n'), true);
@@ -1435,6 +1528,7 @@ function uploadGallery() {
 <script>
 document.querySelectorAll('.nav[data-v]').forEach(function (b) { b.onclick = function () { show(b.dataset.v); }; });
 document.getElementById('out').onclick = function () {
+  try { sessionStorage.removeItem('tgp_tx'); } catch (e) {}
   google.script.run.withSuccessHandler(goLogin).withFailureHandler(goLogin).memberLogout(TOKEN);
 };
 var navAct = document.getElementById('navAct'); if (navAct) navAct.href = pg('activities');
