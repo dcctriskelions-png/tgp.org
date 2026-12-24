@@ -960,7 +960,7 @@ function assignId(rowNo) {
 }
 // ---- Text message to the member. Nothing is sent from here: the button opens the phone's own Messages app, filled in. ----
 // No web links in these texts: Philippine networks block texts that contain them. Edit the wording here.
-var TX_SIGN = ' - Admin, Tau Gamma DCC', TX = [], TX_KEY = 'tgp_tx';
+var TX_SIGN = ' - Admin, Tau Gamma Phi - DCC', TX = [], TX_KEY = 'tgp_tx';
 try { TX = JSON.parse(sessionStorage.getItem(TX_KEY) || '[]'); } catch (e) { TX = []; }
 function txSave() { try { if (TX.length) sessionStorage.setItem(TX_KEY, JSON.stringify(TX)); else sessionStorage.removeItem(TX_KEY); } catch (e) {} txCount(); }
 function txCount() { var n = TX.length, b = document.getElementById('tx-open'); b.style.display = n ? '' : 'none'; b.textContent = 'Texts to send (' + n + ')'; }
