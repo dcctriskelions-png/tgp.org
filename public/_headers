@@ -1,0 +1,24 @@
+/*
+  Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: same-origin
+  Strict-Transport-Security: max-age=31536000
+/AboutUs*
+  X-Robots-Tag: noindex, noarchive
+/Activities*
+  X-Robots-Tag: noindex, noarchive
+/AdminLogin*
+  X-Robots-Tag: noindex, noarchive
+/COL*
+  X-Robots-Tag: noindex, noarchive
+/Dashboard*
+  X-Robots-Tag: noindex, noarchive
+/Edit*
+  X-Robots-Tag: noindex, noarchive
+/Files*
+  X-Robots-Tag: noindex, noarchive
+/member-form*
+  X-Robots-Tag: noindex, noarchive
+/Profile*
+  X-Robots-Tag: noindex, noarchive
