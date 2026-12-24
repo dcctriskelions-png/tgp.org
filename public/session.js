@@ -7,9 +7,16 @@ var TGP_PAGES = { home: 'index.html', login: 'MemberLogin.html', admin: 'AdminLo
 function tgpToken() {
   var t = new URLSearchParams(location.search).get('token') || '';
   try {
-    if (t) sessionStorage.setItem('tgp_token', t); else t = sessionStorage.getItem('tgp_token') || '';
+    if (t) {
+      sessionStorage.setItem('tgp_token', t);
+      hideToken();                                       // a copied link or a screenshot of the address must never hand over the log-in
+    } else t = sessionStorage.getItem('tgp_token') || '';
   } catch (e) {}
   return t;
+}
+function hideToken() {
+  var q = new URLSearchParams(location.search); q.delete('token'); q = q.toString();
+  history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash);
 }
 function tgpClear() { try { sessionStorage.removeItem('tgp_token'); sessionStorage.removeItem('tgp_info'); } catch (e) {} }
 
