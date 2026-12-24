@@ -68,17 +68,16 @@
 
 /* Privacy screen (every page loads this file).
    1) When the app goes to the background, the page turns black, so the "recent apps" picture does not show member details.
-   2) On pages for logged-in members, the viewer's own name is repeated very lightly across the screen, so a leaked screenshot shows who took it.
-      The certificate, the forms and the QR code are left clean. It is not printed.
+   2) The photo on a member's profile cannot be saved with a long press.
    A website cannot stop the phone's screenshot button itself. Only an installed Android app can do that. */
 (function () {
   var page = (location.pathname.split('/').pop() || 'index').replace(/\.html$/i, '').toLowerCase();
   if (page === 'index' || page === 'splash' || page === 'offline') return;
   var st = document.createElement('style');
   st.textContent = '#tgp-cover{position:fixed;inset:0;z-index:2147483647;background:#000;color:#d4af37;display:none;align-items:center;justify-content:center;font:700 16px Arial,sans-serif;letter-spacing:.08em}' +
-    '#tgp-cover.on{display:flex}#tgp-mark{position:fixed;inset:0;z-index:2147483000;pointer-events:none;background-repeat:repeat}' +
+    '#tgp-cover.on{display:flex}' +
     (page === 'profile' ? '#member-photo{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}' : '') +
-    '@media print{#tgp-cover,#tgp-mark{display:none!important}}';
+    '@media print{#tgp-cover{display:none!important}}';
   document.head.appendChild(st);
   var cover = document.createElement('div'); cover.id = 'tgp-cover'; cover.textContent = 'TGP DCC'; cover.setAttribute('aria-hidden', 'true');
   function set(on) { if (!cover.parentNode) document.documentElement.appendChild(cover); cover.className = on ? 'on' : ''; }
@@ -86,22 +85,7 @@
   window.addEventListener('pagehide', function () { set(true); });
   window.addEventListener('pageshow', function () { set(document.hidden); });
 
-  function mark() {
-    if (!/^(aboutus|activities|dashboard|files|profile)$/.test(page) || document.getElementById('tgp-mark')) return;
-    var info = null;
-    try { var c = JSON.parse(sessionStorage.getItem('tgp_info') || 'null'); if (c && c.token === sessionStorage.getItem('tgp_token')) info = c.info; } catch (e) {}
-    if (!info) return;
-    // name + last 5 digits only: the whole Member ID is half of the log-in, so it is never shown here
-    var d = new Date(), two = function (n) { return ('0' + n).slice(-2); };
-    var text = String(info.name || '').slice(0, 40).toUpperCase() + (/^[\d-]{8,}$/.test(info.id) ? ' \u00b7 ' + String(info.id).slice(-5) : '') + ' \u00b7 ' + d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate());
-    text = text.replace(/[&<>"']/g, ' ');
-    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="340" height="200"><text x="170" y="100" text-anchor="middle" transform="rotate(-24 170 100)" font-family="Arial,sans-serif" font-size="13" font-weight="700" fill="#808080" fill-opacity=".17">' + text + '</text></svg>';
-    var m = document.createElement('div'); m.id = 'tgp-mark'; m.setAttribute('aria-hidden', 'true');
-    m.style.backgroundImage = 'url("data:image/svg+xml,' + encodeURIComponent(svg).replace(/'/g, '%27') + '")';
-    document.body.appendChild(m);
-  }
   function ready() {
-    mark();
     if (page === 'profile') { var ph = document.getElementById('member-photo'); if (ph) { ph.draggable = false; ph.addEventListener('contextmenu', function (e) { e.preventDefault(); }); } }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
