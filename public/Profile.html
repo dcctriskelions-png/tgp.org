@@ -13,8 +13,8 @@ body{margin:0;background:#101012}
 .ground{position:relative;min-height:100vh;min-height:100dvh;overflow:hidden;padding:12px 12px 24px;background:#101012}
 .guard{display:none}
 
-/* two-color border: bright gold outside, bronze inside; the boxes below use the same pair */
-.frame{position:relative;max-width:640px;margin:0 auto;border:3px solid #7d5712;border-radius:18px;box-shadow:0 0 0 4px #e0b83f;overflow:hidden;background:#faf7ee}
+/* thin gold line around the page; the boxes below have a thin dark line and a black title bar */
+.frame{position:relative;max-width:640px;margin:0 auto;border:1.5px solid #b9994a;border-radius:14px;overflow:hidden;background:#faf7ee}
 
 /* black top */
 .top{padding:24px 16px;text-align:center;background:#1a1a1d;color:#fff}
@@ -40,16 +40,16 @@ body{margin:0;background:#101012}
 
 /* light reading area: one white card for each group */
 .body{padding:18px 15px 18px}
-.set{margin-bottom:20px;padding:14px 14px 5px;border-radius:14px;background:#fff;border:2px solid #7d5712;box-shadow:0 0 0 3px #e0b83f}
-.set h2{display:flex;align-items:center;gap:10px;margin-bottom:2px;font-size:17px;line-height:1.25;font-weight:700;color:#74540c}
-.set h2 svg{flex:none;width:36px;height:36px;padding:7px;border-radius:10px;background:#1a1a1d;fill:none;stroke:#efd37a;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.set{margin-bottom:20px;padding:0 14px 5px;border-radius:12px;overflow:hidden;background:#fff;border:1px solid #3a3a40}
+.set h2{display:flex;align-items:center;gap:10px;margin:0 -14px 6px;padding:7px 14px;border-bottom:2px solid #b9994a;background:#1a1a1d;font-size:17px;line-height:1.25;font-weight:700;color:#efd37a}
+.set h2 svg{flex:none;width:36px;height:36px;padding:6px;fill:none;stroke:#efd37a;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .page .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .grid>div{padding:10px 0 11px}
 .grid>div+div{border-top:1px solid #ece4cf}
 .page dt{font-size:13px;line-height:1.35;color:#5f5b52}
 .page dd{margin-top:2px;font-size:16px;line-height:1.35;font-weight:600;color:#1a1814;overflow-wrap:anywhere}
 .page dd+dd{margin-top:6px}
-.lock{margin-bottom:20px;padding:22px 18px;text-align:center;border-radius:14px;background:#fff;border:2px solid #7d5712;box-shadow:0 0 0 3px #e0b83f}
+.lock{margin-bottom:20px;padding:22px 18px;text-align:center;border-radius:12px;background:#fff;border:1px solid #3a3a40}
 .lock svg{width:32px;height:32px;fill:none;stroke:#8a6212;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .lock b{display:block;margin-top:4px;font-size:18px;line-height:1.3}
 .lock p{margin-top:4px;font-size:16px;color:#4d4a42;text-wrap:balance}
@@ -57,8 +57,8 @@ body{margin:0;background:#101012}
 .miss svg{width:46px;height:46px;fill:none;stroke:#8a6212;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .miss h2{margin-top:8px;font-size:21px;line-height:1.3;font-weight:700}
 .miss p{margin-top:6px;font-size:16px;color:#4d4a42;text-wrap:balance}
-.chap{border-radius:14px;background:#fff;border:2px solid #7d5712;box-shadow:0 0 0 3px #e0b83f}
-.chap summary{display:flex;align-items:center;gap:12px;min-height:58px;padding:10px 16px;border-radius:14px;cursor:pointer;list-style:none}
+.chap{border-radius:12px;background:#fff;border:1px solid #3a3a40}
+.chap summary{display:flex;align-items:center;gap:12px;min-height:58px;padding:10px 16px;border-radius:12px;cursor:pointer;list-style:none}
 .chap summary::-webkit-details-marker{display:none}
 .chap summary b{display:block;font-size:16px;line-height:1.3;font-weight:700}
 .chap summary small{display:block;font-size:13px;line-height:1.35;color:#5f5b52}
@@ -67,7 +67,7 @@ body{margin:0;background:#101012}
 .chap ul{list-style:none;padding:2px 16px 14px;font-size:14px;line-height:1.4}
 .chap li{padding:4px 0;break-inside:avoid}
 .chap li.off{color:#6b675e}
-.page .dash{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;margin-top:18px;border-radius:14px;background:#1a1a1d;color:#fff;font-size:16px;font-weight:700;text-decoration:none}
+.page .dash{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;margin-top:18px;border-radius:12px;background:#1a1a1d;color:#fff;font-size:16px;font-weight:700;text-decoration:none}
 .page .dash:hover{background:#35353b}
 .dash svg{width:20px;height:20px;fill:none;stroke:#e0c263;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .page a:focus-visible,.page summary:focus-visible{outline:3px solid #8a6212;outline-offset:3px}
@@ -81,7 +81,7 @@ body{margin:0;background:#101012}
  .name{margin-top:22px}.name span{font-size:23px}.name b{font-size:44px}
  .band{min-height:62px;font-size:19px}.band small{font-size:15px}
  .body{padding:28px 32px 32px}
- .set,.lock{margin-bottom:24px}.set{padding:20px 24px 9px}.set h2{gap:12px;font-size:19px}.set h2 svg{width:42px;height:42px;padding:8px}
+ .set,.lock{margin-bottom:24px}.set{padding:0 24px 9px}.set h2{gap:12px;margin:0 -24px 8px;padding:8px 24px;font-size:19px}.set h2 svg{width:42px;height:42px}
  .grid>div{padding:12px 0 13px}
  .page dt{font-size:14px}.page dd{font-size:17px}
  .chap summary{padding:12px 26px}.chap ul{padding:4px 26px 18px}
