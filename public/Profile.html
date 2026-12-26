@@ -66,6 +66,12 @@ body{margin:0;background:#101012}
 .chap[open] summary>svg:last-child{transform:rotate(180deg)}
 .chap ul{list-style:none;padding:2px 16px 14px;font-size:14px;line-height:1.4}
 .chap li{padding:4px 0;break-inside:avoid}
+/* gold bullets: affiliations, positions held and the chapter list; a lone dash gets none */
+.page .dots dd:not(.none),.chap li{position:relative;padding-left:20px}
+.page .dots dd:not(.none)::before,.chap li::before{content:"";position:absolute;left:2px;box-sizing:border-box;width:8px;height:8px;border-radius:50%;background:#c39a2e}
+.page .dots dd::before{top:calc(.675em - 4px)}
+.chap li::before{top:.7em}
+.page .chap li.off::before{background:none;border:1.5px solid #a39c8a}
 .chap li.off{color:#6b675e}
 .page .dash{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;margin-top:18px;border-radius:12px;background:#1a1a1d;color:#fff;font-size:16px;font-weight:700;text-decoration:none}
 .page .dash:hover{background:#35353b}
@@ -128,8 +134,8 @@ body{margin:0;background:#101012}
 <div id="note" class="miss" role="status"><div id="note-icon" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="7"></circle><path d="m21 21-5.500-5.500M8 8l5 5M13 8l-5 5"></path></svg></div><h2 id="note-title">Opening the profile</h2><p id="note-text">Please wait a moment.</p></div>
 <div id="details" hidden>
 <section class="set"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"></path></svg>Fraternal Information</h2><dl class="grid"><div><dt>Alexis / Lady Alexis Name</dt><dd id="val-an">—</dd></div><div><dt>Batch Name</dt><dd id="val-bn">—</dd></div><div class="wide"><dt>Chapter Initiated / Root Chapter</dt><dd id="val-ci">—</dd></div><div><dt>Date Initiated</dt><dd id="val-di">—</dd></div><div><dt>GT/GLT During IR</dt><dd id="val-glt">—</dd></div><div><dt>MWW/LMWW M.I. During IR</dt><dd id="val-mww">—</dd></div><div><dt>Chairman During IR</dt><dd id="val-chair">—</dd></div><div class="wide"><dt>Governor General During IR</dt><dd id="val-gg">—</dd></div></dl></section>
-<section class="set"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V10M9.500 21V10M14.500 21V10M19 21V10M3 10l9-6 9 6z"></path></svg>Chapter / TAO / Council Affiliation</h2><dl class="grid"><div class="wide" id="val-ca"><dt class="vh">Affiliated with</dt></div></dl></section>
-<section class="set"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="15" r="5"></circle><path d="M8.500 3 12 10M15.500 3 12 10"></path></svg>Service</h2><dl class="grid"><div class="wide" id="val-pos"><dt>Position(s) Held and Year</dt></div></dl></section>
+<section class="set"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V10M9.500 21V10M14.500 21V10M19 21V10M3 10l9-6 9 6z"></path></svg>Chapter / TAO / Council Affiliation</h2><dl class="grid"><div class="wide dots" id="val-ca"><dt class="vh">Affiliated with</dt></div></dl></section>
+<section class="set"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="15" r="5"></circle><path d="M8.500 3 12 10M15.500 3 12 10"></path></svg>Service</h2><dl class="grid"><div class="wide dots" id="val-pos"><dt>Position(s) Held and Year</dt></div></dl></section>
 <section class="set"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2.500"></rect><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"></path></svg>Employment / Self&#8209;Employment</h2><dl class="grid"><div class="wide" id="val-emp"><dt class="vh">Employment</dt></div></dl></section>
 </div>
 <div id="locked-note" class="lock" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg><b>This profile is locked</b><p>Only logged-in members can see the other details.</p></div>
@@ -218,7 +224,9 @@ function setText(id, v) { $(id).textContent = S(v).toUpperCase() || '\u2014'; }
 function setList(id, v) {
   var items = S(v).split('; ').filter(function (x) { return x.trim(); });
   (items.length ? items : ['\u2014']).forEach(function (x) {
-    var dd = document.createElement('dd'); dd.textContent = x.toUpperCase(); $(id).appendChild(dd);
+    var dd = document.createElement('dd'); dd.textContent = x.toUpperCase();
+    if (!items.length) dd.className = 'none';
+    $(id).appendChild(dd);
   });
 }
 function showNote(title, text) {
