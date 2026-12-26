@@ -257,6 +257,8 @@ textarea{resize:vertical;min-height:84px}
 .pn-ck:has(input:checked){border-color:var(--gold);background:var(--goldwash)}
 .pn-ck em{font-style:normal;color:var(--bad);font-weight:800}
 .pn-ck.pn-err{border-color:var(--bad);box-shadow:0 0 0 3px rgba(190,40,40,.18)}
+/* Privacy Notice: straight left and right margins; hyphens keep word gaps small on phones */
+.pn-lead,.pn-box p,.pn-box li,.pn-ck span{text-align:justify;text-align-last:left;-webkit-hyphens:auto;hyphens:auto}
 
 /* ---- Membership Status (option buttons) ---- */
 .ms-opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
