@@ -14,7 +14,7 @@ body{margin:0;background:#101012}
 .guard{display:none}
 
 /* two-color border: bright gold outside, bronze inside; the boxes below use the same pair */
-.frame{position:relative;max-width:780px;margin:0 auto;border:3px solid #7d5712;border-radius:18px;box-shadow:0 0 0 4px #e0b83f;overflow:hidden;background:#faf7ee}
+.frame{position:relative;max-width:640px;margin:0 auto;border:3px solid #7d5712;border-radius:18px;box-shadow:0 0 0 4px #e0b83f;overflow:hidden;background:#faf7ee}
 
 /* black top */
 .top{padding:24px 16px;text-align:center;background:#1a1a1d;color:#fff}
@@ -44,9 +44,8 @@ body{margin:0;background:#101012}
 .set h2{display:flex;align-items:center;gap:10px;margin-bottom:2px;font-size:17px;line-height:1.25;font-weight:700;color:#74540c}
 .set h2 svg{flex:none;width:36px;height:36px;padding:7px;border-radius:10px;background:#1a1a1d;fill:none;stroke:#efd37a;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .page .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
 .grid>div{padding:10px 0 11px}
-.grid>.wide{grid-column:1/-1}
+.grid>div+div{border-top:1px solid #ece4cf}
 .page dt{font-size:13px;line-height:1.35;color:#5f5b52}
 .page dd{margin-top:2px;font-size:16px;line-height:1.35;font-weight:600;color:#1a1814;overflow-wrap:anywhere}
 .page dd+dd{margin-top:6px}
@@ -65,7 +64,7 @@ body{margin:0;background:#101012}
 .chap summary small{display:block;font-size:13px;line-height:1.35;color:#5f5b52}
 .chap summary>svg:last-child{flex:none;width:22px;height:22px;margin-left:auto;fill:none;stroke:#8a6212;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .chap[open] summary>svg:last-child{transform:rotate(180deg)}
-.chap ul{list-style:none;padding:2px 16px 14px;columns:1;column-gap:26px;font-size:14px;line-height:1.4}
+.chap ul{list-style:none;padding:2px 16px 14px;font-size:14px;line-height:1.4}
 .chap li{padding:4px 0;break-inside:avoid}
 .chap li.off{color:#6b675e}
 .page .dash{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;margin-top:18px;border-radius:14px;background:#1a1a1d;color:#fff;font-size:16px;font-weight:700;text-decoration:none}
@@ -83,14 +82,14 @@ body{margin:0;background:#101012}
  .band{min-height:62px;font-size:19px}.band small{font-size:15px}
  .body{padding:28px 32px 32px}
  .set,.lock{margin-bottom:24px}.set{padding:20px 24px 9px}.set h2{gap:12px;font-size:19px}.set h2 svg{width:42px;height:42px;padding:8px}
- .grid{column-gap:32px}.grid>div{padding:12px 0 13px}
+ .grid>div{padding:12px 0 13px}
  .page dt{font-size:14px}.page dd{font-size:17px}
- .chap summary{padding:12px 26px}.chap ul{columns:2;padding:4px 26px 18px}
+ .chap summary{padding:12px 26px}.chap ul{padding:4px 26px 18px}
  .miss{padding:56px 20px 60px}.miss h2{font-size:26px}
 }
-@container (min-width:1180px){
- .guard{display:block;position:absolute;top:110px;width:min(300px,calc((100cqw - 840px)/2))}
- .gl{left:max(0px,calc((100cqw - 780px)/4 - 150px))}.gr{right:max(0px,calc((100cqw - 780px)/4 - 150px))}
+@container (min-width:1100px){
+ .guard{display:block;position:absolute;top:110px;width:min(300px,calc((100cqw - 720px)/2))}
+ .gl{left:max(0px,calc((100cqw - 640px)/4 - 150px))}.gr{right:max(0px,calc((100cqw - 640px)/4 - 150px))}
  .guard .st{width:100%;filter:brightness(.7)}
  .gr .st{transform:scaleX(-1)}
 }
